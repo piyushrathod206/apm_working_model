@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MechSolve — Mechanics Computation Lab</title>
+  <link rel="icon" type="image/svg+xml" href="assets/mechsolve-favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <a class="brand" href="index.html" aria-label="MechSolve — Mechanics Computation Lab">
+        <svg class="brand-mark-svg" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect class="brand-mark-block" x="10" y="11" width="8.5" height="8.5" rx="1.5"/>
+          <path d="M14.25 11V4.5M11.5 7L14.25 4L17 7" stroke="#17A985" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M10 15.25H4.2M6.8 12.5L3.8 15.25L6.8 18" stroke="#35A5FF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M14.5 19.5L19.2 25.5L27.5 11.5" stroke="#F36B21" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M23.6 11.8L27.8 11L27.5 15.3" stroke="#F36B21" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>
+          <span class="brand-wordmark">Mech<span class="brand-solve">Solve</span></span>
+          <span class="brand-sub">Mechanics Computation Lab</span>
+        </span>
+      </a>
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a class="nav-link active" href="index.html">3D Lab</a>
+        <a class="nav-link" href="simulators.html">Laws &amp; Simulators</a>
+        <a class="nav-link" href="objects.html">PDF Objects (16)</a>
+        <a class="nav-link" href="solver.html?id=q1">Quick Solver</a>
+        <button class="btn btn-sm" data-theme-toggle type="button">Charcoal Mode</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero Section -->
+    <section class="hero" id="hero3d">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <div>
+            <span class="pill">See the forces. Follow the solution.</span>
+            <h1>Visualize Forces. Master Free Body Diagrams.</h1>
+            <p>
+              An interactive engineering lab for Applied Mechanics. Orbit 3D force systems, test Parallelogram, Lami, and Newton laws, and solve all 16 Unit-II assignment problems with live Free Body Diagrams.
+            </p>
+          </div>
+
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="objects.html">Explore 16 PDF Objects &rarr;</a>
+            <a class="btn" href="simulators.html">Open Laws Simulator &rarr;</a>
+          </div>
+
+          <div class="hero-specs">
+            <div class="spec-cell">
+              <strong>16 / 16</strong>
+              <span>Unit-II PDF Problems</span>
+            </div>
+            <div class="spec-cell">
+              <strong>Live FBD</strong>
+              <span>Editable Forces &amp; Angles</span>
+            </div>
+            <div class="spec-cell">
+              <strong>2 Modes</strong>
+              <span>Direct / Step-by-Step</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dramatic Charcoal 3D Mechanics Demo -->
+        <div class="hero-3d-card">
+          <div class="hero-3d-header">
+            <div class="hero-3d-tabs" role="tablist" aria-label="3D Mechanics Scenes">
+              <button class="btn btn-sm btn-active" data-3d-scene="triad" type="button">3D Force Triad</button>
+              <button class="btn btn-sm" data-3d-scene="channel" type="button">Spheres in Channel</button>
+              <button class="btn btn-sm" data-3d-scene="boom" type="button">Boom &amp; Cable</button>
+            </div>
+            <button class="btn btn-sm btn-active" id="toggle3dRotate" type="button">Auto-Orbit: ON</button>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="hero3dCanvas" aria-label="Interactive 3D Mechanics Force Visualizer"></canvas>
+            <div class="canvas-overlay">
+              <span class="canvas-hint">Drag to orbit 3D view &middot; Scroll to zoom</span>
+              <span class="canvas-hint">Force Vector Standard</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dedicated Lab Modules -->
+    <section class="section">
+      <div class="section-header">
+        <div>
+          <span class="pill">Lab Modules</span>
+          <h2 style="margin-top: 0.5rem;">Structured for Study &amp; Problem Solving</h2>
+          <p>Select a dedicated workspace below or use the top navigation to jump directly between modules.</p>
+        </div>
+      </div>
+
+      <div class="module-grid">
+        <a class="module-card" href="simulators.html">
+          <div>
+            <span class="module-num">01 / LAWS &amp; SIMULATORS</span>
+            <h3>Parallelogram, Lami &amp; Newton</h3>
+            <p>
+              Experiment with resultant and equilibrant vectors, verify Lami’s 3-force equilibrium ratios, run Newton’s 2nd Law motion, and review support-to-FBD rules.
+            </p>
+          </div>
+          <div class="module-cta">
+            <span>Launch Simulators</span>
+            <span>&rarr;</span>
+          </div>
+        </a>
+
+        <a class="module-card module-card-dark" href="objects.html">
+          <div>
+            <span class="module-num">02 / ASSIGNMENT CATALOG</span>
+            <h3>All 16 Unit-II PDF Objects</h3>
+            <p>
+              Browse spheres in channels, wrenches, rollers over steps, pulley cords, and booms with their original assignment diagrams, category filters, and search.
+            </p>
+          </div>
+          <div class="module-cta">
+            <span>Browse 16 Objects</span>
+            <span>&rarr;</span>
+          </div>
+        </a>
+
+        <a class="module-card" href="solver.html?id=q1">
+          <div>
+            <span class="module-num">03 / INTERACTIVE SOLVER</span>
+            <h3>Annotated Free Body Diagrams</h3>
+            <p>
+              Modify forces, masses, angles, and dimensions directly. Toggle between System and Isolated FBD views and request step-by-step derivations anytime.
+            </p>
+          </div>
+          <div class="module-cta">
+            <span>Open FBD Solver</span>
+            <span>&rarr;</span>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>Applied Mechanics (CV124ES102) &middot; Unit II Equilibrium &amp; Free Body Diagrams</span>
+      <span>Interactive Statics &amp; FBD Learning Lab</span>
+    </footer>
+  </main>
+
+  <script src="js/theme.js"></script>
+  <script src="js/hero3d.js"></script>
+</body>
+</html>

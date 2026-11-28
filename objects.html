@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PDF Objects Catalog — MechSolve</title>
+  <link rel="icon" type="image/svg+xml" href="assets/mechsolve-favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <a class="brand" href="index.html" aria-label="MechSolve — Mechanics Computation Lab">
+        <svg class="brand-mark-svg" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect class="brand-mark-block" x="10" y="11" width="8.5" height="8.5" rx="1.5"/>
+          <path d="M14.25 11V4.5M11.5 7L14.25 4L17 7" stroke="#17A985" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M10 15.25H4.2M6.8 12.5L3.8 15.25L6.8 18" stroke="#35A5FF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M14.5 19.5L19.2 25.5L27.5 11.5" stroke="#F36B21" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M23.6 11.8L27.8 11L27.5 15.3" stroke="#F36B21" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>
+          <span class="brand-wordmark">Mech<span class="brand-solve">Solve</span></span>
+          <span class="brand-sub">Mechanics Computation Lab</span>
+        </span>
+      </a>
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a class="nav-link" href="index.html">3D Lab</a>
+        <a class="nav-link" href="simulators.html">Laws &amp; Simulators</a>
+        <a class="nav-link active" href="objects.html">PDF Objects (16)</a>
+        <a class="nav-link" href="solver.html?id=q1">Quick Solver</a>
+        <button class="btn btn-sm" data-theme-toggle type="button">Charcoal Mode</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="section" style="border-top: none; padding-top: 2.25rem;">
+      <div class="section-header">
+        <div>
+          <span class="pill">DYPCOE Assignment &middot; CV124ES102</span>
+          <h1 style="margin-top: 0.5rem;">Unit-II Assignment Objects (16 Problems)</h1>
+          <p>Every mechanical system from the assignment PDF. Click any card to inspect its annotated Free Body Diagram, modify forces live, and view direct or step-by-step solutions.</p>
+        </div>
+        <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
+          <a class="btn btn-sm" href="simulators.html">&larr; Laws Simulators</a>
+          <a class="btn btn-primary btn-sm" href="solver.html?id=q1">Open Quick Solver &rarr;</a>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <div class="filter-pills">
+          <button class="btn btn-sm btn-active" data-filter="all" type="button">All (16)</button>
+          <button class="btn btn-sm" data-filter="spheres" type="button">Spheres &amp; Pipes (6)</button>
+          <button class="btn btn-sm" data-filter="rollers" type="button">Rollers &amp; Steps (2)</button>
+          <button class="btn btn-sm" data-filter="cables" type="button">Cables &amp; Pulleys (2)</button>
+          <button class="btn btn-sm" data-filter="booms" type="button">Booms, Beams &amp; Platforms (6)</button>
+        </div>
+        <input class="search-input" id="objectSearch" type="search" aria-label="Search assignment objects" placeholder="Search object name or Q# (e.g. wrench, boom, Q5)..." />
+      </div>
+
+      <div class="objects-grid" id="objectsGrid"></div>
+    </section>
+
+    <footer class="footer">
+      <span>Applied Mechanics (CV124ES102) &middot; Unit II Equilibrium &amp; Free Body Diagrams</span>
+      <span>Click any object card to open its annotated Free Body Diagram in the solver.</span>
+    </footer>
+  </main>
+
+  <script src="js/theme.js"></script>
+  <script src="js/problems-data.js"></script>
+  <script src="js/landing.js"></script>
+</body>
+</html>

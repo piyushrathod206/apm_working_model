@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FBD &amp; Mechanics Solver — MechSolve</title>
+  <link rel="icon" type="image/svg+xml" href="assets/mechsolve-favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+
+<body>
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <a class="brand" href="index.html" aria-label="MechSolve — Mechanics Computation Lab">
+        <svg class="brand-mark-svg" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect class="brand-mark-block" x="10" y="11" width="8.5" height="8.5" rx="1.5" />
+          <path d="M14.25 11V4.5M11.5 7L14.25 4L17 7" stroke="#17A985" stroke-width="2.4" stroke-linecap="round"
+            stroke-linejoin="round" />
+          <path d="M10 15.25H4.2M6.8 12.5L3.8 15.25L6.8 18" stroke="#35A5FF" stroke-width="2.4" stroke-linecap="round"
+            stroke-linejoin="round" />
+          <path d="M14.5 19.5L19.2 25.5L27.5 11.5" stroke="#F36B21" stroke-width="2.6" stroke-linecap="round"
+            stroke-linejoin="round" />
+          <path d="M23.6 11.8L27.8 11L27.5 15.3" stroke="#F36B21" stroke-width="2.4" stroke-linecap="round"
+            stroke-linejoin="round" />
+        </svg>
+        <span>
+          <span class="brand-wordmark">Mech<span class="brand-solve">Solve</span></span>
+          <span class="brand-sub">Mechanics Computation Lab</span>
+        </span>
+      </a>
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a class="nav-link" href="index.html">3D Lab</a>
+        <a class="nav-link" href="simulators.html">Laws &amp; Simulators</a>
+        <a class="nav-link" href="objects.html">PDF Objects (16)</a>
+        <a class="nav-link active" href="solver.html?id=q1">Quick Solver</a>
+        <button class="btn btn-sm" onclick="window.print()" type="button">Print Sheet</button>
+        <button class="btn btn-sm" data-theme-toggle type="button">Charcoal Mode</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="solver-topbar">
+      <div>
+        <span class="pill" id="solverBadge">Mechanics Object</span>
+        <h1 id="solverTitle"
+          style="font-size: 1.65rem; font-weight: 800; margin-top: 0.45rem; letter-spacing: -0.02em;">Problem Solver
+        </h1>
+      </div>
+      <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+        <a class="btn btn-sm" id="prevProblemBtn" href="solver.html?id=q16">&larr; Prev</a>
+        <select class="solver-select" id="problemSwitcher" aria-label="Select Mechanics Problem"></select>
+        <a class="btn btn-sm" id="nextProblemBtn" href="solver.html?id=q2">Next &rarr;</a>
+      </div>
+    </div>
+
+    <div class="solver-grid">
+      <!-- Left Column: Annotated FBD + Answer / Instruction Panel -->
+      <div>
+        <div class="panel">
+          <div class="panel-head">
+            <strong>Annotated Free Body Diagram</strong>
+            <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+              <button class="btn btn-sm btn-active" id="viewSystemBtn" type="button">System + FBD</button>
+              <button class="btn btn-sm" id="viewFbdBtn" type="button">Isolated FBD</button>
+              <button class="btn btn-sm" id="downloadSvgBtn" type="button" title="Save SVG vector diagram">Save
+                SVG</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div id="solverStatement" style="font-size:0.9rem; color:var(--text-muted); margin-bottom:0.95rem;"></div>
+            <div class="fbd-stage" id="fbdStage"></div>
+            <div class="legend-row" aria-label="Force Vector Color Key">
+              <span><span class="legend-dot" style="background:var(--vec-applied);"></span>Applied Force (P, F)</span>
+              <span><span class="legend-dot" style="background:var(--vec-tension);"></span>Tension (T)</span>
+              <span><span class="legend-dot" style="background:var(--vec-reaction);"></span>Normal / Reaction (R, Aₓ,
+                Aᵧ)</span>
+              <span><span class="legend-dot" style="background:var(--vec-weight);"></span>Weight / Gravity (W)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Direct Answer & Instruction-Based Step-by-Step Panel -->
+        <div class="panel solution-panel">
+          <div class="panel-head">
+            <strong>Solution &amp; Step-by-Step Control</strong>
+            <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+              <button class="btn btn-sm" id="copyStepsBtn" type="button" title="Copy derivation text to clipboard">Copy
+                Derivation</button>
+              <button class="btn btn-sm" id="toggleStepsBtn" type="button">Show Full Step-by-Step Solution</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="instruction-bar">
+              <input class="instruction-input" id="instructionInput" type="text" aria-label="Solution instruction"
+                placeholder='Type instruction (e.g., "show full steps", "step by step", or "direct answer")...' />
+              <button class="btn btn-primary btn-sm" id="applyInstructionBtn" type="button">Apply Instruction</button>
+            </div>
+            <div class="suggestion-chips" style="margin-top:0; margin-bottom:0.85rem;">
+              <button class="chip-btn" data-quick-inst="show full steps" type="button">"show full steps"</button>
+              <button class="chip-btn" data-quick-inst="direct answer only" type="button">"direct answer only"</button>
+            </div>
+            <p id="instructionStatus" style="font-size:0.82rem; color:var(--text-muted); margin-bottom:0.85rem;"></p>
+
+            <div class="result-strip" id="directAnswers"></div>
+            <div id="stepsContainer"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Force & Parameter Editor + Smart Suggestions -->
+      <div class="controls-column">
+        <div class="panel">
+          <div class="panel-head">
+            <strong>Change Forces &amp; Dimensions</strong>
+            <button class="btn btn-sm" id="resetDefaultsBtn" type="button">Reset PDF Values</button>
+          </div>
+          <div class="panel-body">
+            <div style="margin-bottom:0.85rem;">
+              <span style="font-size:0.78rem; color:var(--text-muted); font-weight:600;">Quick Presets:</span>
+              <div class="suggestion-chips" id="presetChips"></div>
+            </div>
+
+            <div class="lab-controls" id="forceControls"></div>
+            <div id="smartSuggestions"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footer">
+      <span>Applied Mechanics Lab &middot; Live Free Body Diagram &amp; Equilibrium Solver</span>
+      <span><a href="objects.html" style="color:var(--accent); font-weight:600; text-decoration:none;">&larr; Back to
+          All 16 Objects</a></span>
+    </footer>
+  </main>
+
+  <script src="js/theme.js"></script>
+  <script src="js/problems-data.js"></script>
+  <script src="js/solver-page.js"></script>
+</body>
+
+</html>

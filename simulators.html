@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laws &amp; Simulators — MechSolve</title>
+  <link rel="icon" type="image/svg+xml" href="assets/mechsolve-favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <a class="brand" href="index.html" aria-label="MechSolve — Mechanics Computation Lab">
+        <svg class="brand-mark-svg" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect class="brand-mark-block" x="10" y="11" width="8.5" height="8.5" rx="1.5"/>
+          <path d="M14.25 11V4.5M11.5 7L14.25 4L17 7" stroke="#17A985" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M10 15.25H4.2M6.8 12.5L3.8 15.25L6.8 18" stroke="#35A5FF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M14.5 19.5L19.2 25.5L27.5 11.5" stroke="#F36B21" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M23.6 11.8L27.8 11L27.5 15.3" stroke="#F36B21" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>
+          <span class="brand-wordmark">Mech<span class="brand-solve">Solve</span></span>
+          <span class="brand-sub">Mechanics Computation Lab</span>
+        </span>
+      </a>
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a class="nav-link" href="index.html">3D Lab</a>
+        <a class="nav-link active" href="simulators.html">Laws &amp; Simulators</a>
+        <a class="nav-link" href="objects.html">PDF Objects (16)</a>
+        <a class="nav-link" href="solver.html?id=q1">Quick Solver</a>
+        <button class="btn btn-sm" data-theme-toggle type="button">Charcoal Mode</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="section" style="border-top: none; padding-top: 2.25rem;">
+      <div class="section-header">
+        <div>
+          <span class="pill">Interactive Mechanics Engine</span>
+          <h1 style="margin-top: 0.5rem;">Core Laws &amp; Simulators</h1>
+          <p>Explore Parallelogram Law, Lami’s 3-force concurrent equilibrium, Newton’s Laws of motion, and Free Body Diagram support constraints.</p>
+        </div>
+        <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
+          <a class="btn btn-sm" href="index.html">&larr; Back to 3D Lab</a>
+          <a class="btn btn-primary btn-sm" href="objects.html">Inspect 16 PDF Objects &rarr;</a>
+        </div>
+      </div>
+
+      <div class="lab-shell">
+        <div class="lab-tabs" role="tablist" aria-label="Mechanics Laws">
+          <button class="btn btn-sm btn-active" data-law-tab="parallelogram" type="button">Parallelogram Law</button>
+          <button class="btn btn-sm" data-law-tab="lami" type="button">Lami’s Theorem</button>
+          <button class="btn btn-sm" data-law-tab="newton" type="button">Newton’s Laws (1st / 2nd / 3rd)</button>
+          <button class="btn btn-sm" data-law-tab="fbd" type="button">Free Body Diagram Rules</button>
+        </div>
+        <div class="lab-body">
+          <div>
+            <div class="lab-canvas-box" id="lawStage"></div>
+            <div class="legend-row" aria-label="Force Vector Color Key">
+              <span><span class="legend-dot" style="background:var(--vec-applied);"></span>Applied Force (F)</span>
+              <span><span class="legend-dot" style="background:var(--vec-tension);"></span>Tension (T)</span>
+              <span><span class="legend-dot" style="background:var(--vec-reaction);"></span>Normal / Reaction (N, R)</span>
+              <span><span class="legend-dot" style="background:var(--vec-weight);"></span>Weight / Gravity (W)</span>
+              <span><span class="legend-dot" style="background:var(--vec-resultant);"></span>Resultant (R)</span>
+            </div>
+            <div class="result-strip" id="lawResults" style="margin-top: 0.9rem;"></div>
+          </div>
+          <div class="lab-controls" id="lawControls"></div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>Applied Mechanics (CV124ES102) &middot; Unit II Equilibrium &amp; Free Body Diagrams</span>
+      <span><a href="objects.html" style="color:var(--accent); font-weight:600; text-decoration:none;">Next: Browse 16 Assignment Objects &rarr;</a></span>
+    </footer>
+  </main>
+
+  <script src="js/theme.js"></script>
+  <script src="js/laws-sim.js?v=20261128f"></script>
+</body>
+</html>

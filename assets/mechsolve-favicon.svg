@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none">
+  <!-- High-contrast light badge for both light and dark browser tab bars -->
+  <rect x="0.5" y="0.5" width="31" height="31" rx="6.5" fill="#F4F4F1" stroke="#D7D9DA" stroke-width="1"/>
+  <!-- Central FBD Block -->
+  <rect x="10" y="11" width="8.5" height="8.5" rx="1.5" fill="#242729"/>
+  <!-- Normal / Reaction Force (Teal, Up) -->
+  <path d="M14.25 11V4.5M11.5 7L14.25 4L17 7" stroke="#17A985" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Applied Force (Blue, Left) -->
+  <path d="M10 15.25H4.2M6.8 12.5L3.8 15.25L6.8 18" stroke="#35A5FF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Solved Resultant Checkmark Arrow (Engineering Orange) -->
+  <path d="M14.5 19.5L19.2 25.5L27.5 11.5" stroke="#F36B21" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M23.6 11.8L27.8 11L27.5 15.3" stroke="#F36B21" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
