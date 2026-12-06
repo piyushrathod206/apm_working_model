@@ -2,10 +2,10 @@
  * Applied Mechanics (CV124ES102) Unit II — Complete 16 Assignment Problems Dataset
  * Includes:
  * - Extracted original figures from PDF
- * - Complete analytical equilibrium solvers
+ * - Complete analytical equilibrium solvers matching Unit II Assignment PDFs (Q1–Q16)
  * - Contextual suggestions & physics boundary checks
  * - Step-by-step mathematical derivation generators
- * - Annotated SVG Free Body Diagram generators
+ * - Annotated SVG Free Body Diagram generators (System + FBD and Isolated FBD modes)
  */
 window.APM_PROBLEMS = [
   {
@@ -15,7 +15,7 @@ window.APM_PROBLEMS = [
     category: 'spheres',
     categoryLabel: 'Spheres & Cylinders',
     image: 'extracted_figures/fig_2_p1_Image17.jpg',
-    statement: 'Two spheres P and Q each weight 50 N and radius of 100 mm rest in a horizontal channel of width 360 mm as shown in fig. Determine the reaction at the points of contact A, B and C. [Ans: α = 36.87°, Rc = 66.67 N, RA = 66.67 N →, RB = 100 N ↑]',
+    statement: 'Two spheres P and Q, each weighing 50 N and of radius 100 mm, rest in a horizontal channel of width 360 mm. Determine the reactions at the points of contact A, B and C. [Ans: α = 36.87°, Rc = 66.67 N (←), RA = 66.67 N (→), RB = 100 N (↑), RD = 83.33 N]',
     params: [
       { id: 'W', label: 'Weight of each sphere (W)', value: 50, min: 10, max: 200, step: 5, unit: 'N' },
       { id: 'R', label: 'Radius of each sphere (r)', value: 100, min: 50, max: 250, step: 5, unit: 'mm' },
@@ -28,8 +28,6 @@ window.APM_PROBLEMS = [
     ],
     solve: function(p) {
       const { W, R, Width } = p;
-      // Center-to-center distance = 2*R
-      // Horizontal separation dx = Width - 2*R
       const dx = Width - 2 * R;
       const hyp = 2 * R;
       let cosAlpha = dx / hyp;
@@ -39,80 +37,79 @@ window.APM_PROBLEMS = [
       if (cosAlpha >= 1 || cosAlpha <= 0) {
         valid = false;
         cosAlpha = Math.max(0.1, Math.min(0.99, cosAlpha));
-        msg = 'Invalid geometry: channel width must be between 2R and 4R for stable two-tier contact.';
+        msg = 'Invalid geometry: channel width must be strictly between 2r and 4r for stable two-sphere contact.';
       }
 
       const alphaRad = Math.acos(cosAlpha);
       const alphaDeg = (alphaRad * 180) / Math.PI;
       const sinAlpha = Math.sin(alphaRad);
-      const tanAlpha = Math.tan(alphaRad);
 
-      // Contact between spheres
-      const R_inter = W / sinAlpha;
-      // Right vertical wall contact C on top sphere Q: Rc = W / tan(alpha) = 66.67 N
-      const Rc = W / tanAlpha;
-      // Left vertical wall contact A on bottom sphere P: RA = Rc = 66.67 N (balances horizontally)
+      const RD = W / sinAlpha;
+      const Rc = RD * cosAlpha;
       const RA = Rc;
-      // Bottom floor contact B on bottom sphere P: RB = W_P + W_Q = 2 * W = 100 N
       const RB = 2 * W;
 
       return {
         valid,
         msg,
+        dx,
+        hyp,
         alphaDeg,
-        R_inter,
+        RD,
         Rc,
         RA,
         RB,
         directAnswers: [
-          { label: 'Inclination Angle α', value: `${alphaDeg.toFixed(2)}°` },
-          { label: 'Reaction at Wall C (Rc)', value: `${Rc.toFixed(2)} N ←` },
-          { label: 'Reaction at Wall A (RA)', value: `${RA.toFixed(2)} N →` },
-          { label: 'Reaction at Floor B (RB)', value: `${RB.toFixed(2)} N ↑` },
-          { label: 'Inter-Sphere Reaction', value: `${R_inter.toFixed(2)} N` }
+          { label: 'Inclination Angle (α)', value: `${alphaDeg.toFixed(2)}°` },
+          { label: 'Wall Reaction at C (RC)', value: `${Rc.toFixed(2)} N ←` },
+          { label: 'Wall Reaction at A (RA)', value: `${RA.toFixed(2)} N →` },
+          { label: 'Floor Reaction at B (RB)', value: `${RB.toFixed(2)} N ↑` },
+          { label: 'Inter-Sphere Reaction (RD)', value: `${RD.toFixed(2)} N` }
         ]
       };
     },
     getSteps: function(p, sol) {
+      const ang1 = (180 - sol.alphaDeg).toFixed(2);
+      const ang2 = (90 + sol.alphaDeg).toFixed(2);
       return [
         {
-          title: 'Geometry & Contact Angle (α)',
-          detail: `Distance between sphere centers $C_1 C_2 = r_P + r_Q = 2r = 2 \\times ${p.R} = ${2 * p.R}\\text{ mm}$.<br/>Horizontal distance between centers $\\Delta x = W_{ch} - (r_P + r_Q) = ${p.Width} - ${2 * p.R} = ${p.Width - 2 * p.R}\\text{ mm}$.`,
-          formula: `\\cos\\alpha = \\frac{\\Delta x}{2r} = \\frac{${p.Width - 2 * p.R}}{${2 * p.R}} = ${( (p.Width - 2 * p.R) / (2 * p.R) ).toFixed(4)} \\implies \\alpha = ${sol.alphaDeg.toFixed(2)}^\\circ`
+          title: 'Step 1 – Geometry',
+          detail: `Horizontal distance between centres $\\Delta x = ${p.Width} - 2(${p.R}) = ${sol.dx}\\text{ mm}$, line of centres $PQ = 2r = ${sol.hyp}\\text{ mm}$.`,
+          formula: `\\cos\\alpha = \\frac{${sol.dx}}{${sol.hyp}} = ${(sol.dx / sol.hyp).toFixed(4)} \\implies \\alpha = ${sol.alphaDeg.toFixed(2)}^\\circ`
         },
         {
-          title: 'Equilibrium of Upper Sphere Q',
-          detail: `Applying $\\sum F_y = 0$ on top sphere Q where normal contact $R_C$ pushes upward at angle $\\alpha$ and weight $W$ acts downward:`,
-          formula: `R_C \\sin\\alpha = W \\implies R_C = \\frac{${p.W}}{\\sin(${sol.alphaDeg.toFixed(2)}^\\circ)} = ${sol.Rc.toFixed(2)}\\text{ N}`
+          title: 'Step 2 – Sphere Q (W, RC horizontal, RD along line of centres) – Lami’s Theorem',
+          detail: `Angles between forces: $R_C$–$R_D = ${ang1}^\\circ$, $R_D$–$W = ${ang2}^\\circ$, $W$–$R_C = 90^\\circ$.`,
+          formula: `\\frac{R_C}{\\sin(${ang2}^\\circ)} = \\frac{R_D}{\\sin(90^\\circ)} = \\frac{${p.W}}{\\sin(${ang1}^\\circ)} \\implies R_D = ${sol.RD.toFixed(2)}\\text{ N}, \\quad R_C = ${sol.Rc.toFixed(2)}\\text{ N (←)}`
         },
         {
-          title: 'Equilibrium of Lower Sphere P',
-          detail: `Applying $\\sum F_x = 0$ and $\\sum F_y = 0$ on bottom sphere P:`,
-          formula: `R_A = R_C \\cos\\alpha = ${sol.Rc.toFixed(2)} \\times \\cos(${sol.alphaDeg.toFixed(2)}^\\circ) = ${sol.RA.toFixed(2)}\\text{ N (to right)}`
-        },
-        {
-          title: 'Overall Vertical Floor Reaction at B',
-          detail: `For the complete two-sphere system: $\\sum F_y = R_B - W_P - W_Q = 0$:`,
-          formula: `R_B = W_P + W_Q = ${p.W} + ${p.W} = ${sol.RB.toFixed(2)}\\text{ N (upward)}`
+          title: 'Step 3 – Sphere P (W, RA, RB and RD acting down-left)',
+          detail: `Applying $\\sum F_x = 0$ and $\\sum F_y = 0$ on lower sphere P:`,
+          formula: `\\sum F_x = 0: R_A = R_D \\cos(${sol.alphaDeg.toFixed(2)}^\\circ) = ${sol.RA.toFixed(2)}\\text{ N (→)} \\quad | \\quad \\sum F_y = 0: R_B = ${p.W} + R_D \\sin(${sol.alphaDeg.toFixed(2)}^\\circ) = ${sol.RB.toFixed(2)}\\text{ N (↑)}`
         }
       ];
     },
     getSuggestions: function(p) {
       const tips = [];
       if (p.Width >= 380) {
-        tips.push({ type: 'warning', text: 'Channel is getting wide. Angle α exceeds 45°, significantly increasing inter-sphere contact force Rc.' });
+        tips.push({ type: 'warning', text: 'Wider channel lowers angle α, sharply increasing both inter-sphere force RD and wall reactions RA, RC.' });
       } else {
-        tips.push({ type: 'info', text: 'Geometric equilibrium is stable. Note how the floor reaction RB strictly equals total weight regardless of channel width.' });
+        tips.push({ type: 'info', text: 'Floor reaction RB always equals the combined weight (2W) regardless of channel width.' });
       }
       return tips;
     },
     renderFBD: function(p, sol, isIsolated) {
-      const w = 500, h = 380;
-      const rPx = 180, rPy = 270;
-      const dx = (p.Width - 2 * p.R) * 0.7;
-      const dy = Math.sqrt(Math.max(0, Math.pow(2 * p.R * 0.7, 2) - dx * dx));
-      const rQx = rPx + dx;
-      const rQy = rPy - dy;
+      const w = 520, h = 380;
+      const scale = 0.65;
+      const rVis = Math.min(62, Math.max(42, p.R * scale));
+      const wallLeft = 100;
+      const wallRight = wallLeft + p.Width * scale;
+      const floorY = 325;
+      const cxP = wallLeft + rVis;
+      const cyP = floorY - rVis;
+      const cxQ = wallRight - rVis;
+      const dy = Math.sqrt(Math.max(400, Math.pow(2 * rVis, 2) - Math.pow(cxQ - cxP, 2)));
+      const cyQ = cyP - dy;
 
       return `
         <svg width="100%" height="100%" viewBox="0 0 ${w} ${h}">
@@ -123,42 +120,46 @@ window.APM_PROBLEMS = [
           </defs>
 
           ${!isIsolated ? `
-            <!-- Channel Walls -->
-            <rect x="80" y="70" width="16" height="260" fill="var(--border)" rx="2"/>
-            <rect x="${80 + p.Width * 0.7}" y="70" width="16" height="260" fill="var(--border)" rx="2"/>
-            <rect x="80" y="330" width="${p.Width * 0.7 + 16}" height="16" fill="var(--border)" rx="2"/>
-            <text x="${80 + (p.Width * 0.7) / 2}" y="360" fill="var(--text-muted)" font-size="12" text-anchor="middle">Channel Width = ${p.Width} mm</text>
+            <rect x="${wallLeft - 14}" y="55" width="14" height="${floorY - 40}" fill="var(--border)" rx="2"/>
+            <rect x="${wallRight}" y="55" width="14" height="${floorY - 40}" fill="var(--border)" rx="2"/>
+            <rect x="${wallLeft - 14}" y="${floorY}" width="${wallRight - wallLeft + 28}" height="15" fill="var(--border)" rx="2"/>
+            <text x="${(wallLeft + wallRight) / 2}" y="${floorY + 34}" fill="var(--text-muted)" font-size="11.5" text-anchor="middle">${p.Width} mm</text>
           ` : ''}
 
-          <!-- Lower Sphere P -->
-          <circle cx="${rPx}" cy="${rPy}" r="60" fill="var(--svg-body)" stroke="var(--svg-stroke)" stroke-width="2"/>
-          <text x="${rPx}" y="${rPy}" fill="var(--text-main)" font-weight="700" text-anchor="middle">Sphere P</text>
+          <!-- Sphere P & Q -->
+          <circle cx="${cxP}" cy="${cyP}" r="${rVis}" fill="var(--svg-body)" stroke="var(--svg-stroke)" stroke-width="2"/>
+          <text x="${cxP}" y="${cyP - 6}" fill="var(--text-main)" font-weight="700" font-size="12" text-anchor="middle">P</text>
 
-          <!-- Upper Sphere Q -->
-          <circle cx="${rQx}" cy="${rQy}" r="60" fill="var(--svg-body)" stroke="var(--svg-stroke)" stroke-width="2"/>
-          <text x="${rQx}" y="${rQy}" fill="var(--text-main)" font-weight="700" text-anchor="middle">Sphere Q</text>
+          <circle cx="${cxQ}" cy="${cyQ}" r="${rVis}" fill="var(--svg-body)" stroke="var(--svg-stroke)" stroke-width="2"/>
+          <text x="${cxQ}" y="${cyQ - 6}" fill="var(--text-main)" font-weight="700" font-size="12" text-anchor="middle">Q</text>
 
-          <!-- Contact line of centers -->
-          <line x1="${rPx}" y1="${rPy}" x2="${rQx}" y2="${rQy}" stroke="var(--text-muted)" stroke-dasharray="3,3" stroke-width="1.5"/>
+          <!-- Line of centres & angle -->
+          <line x1="${cxP}" y1="${cyP}" x2="${cxQ}" y2="${cyQ}" stroke="var(--text-muted)" stroke-dasharray="4,3" stroke-width="1.5"/>
+          <line x1="${cxP}" y1="${cyP}" x2="${cxQ}" y2="${cyP}" stroke="var(--text-muted)" stroke-dasharray="3,3" stroke-width="1"/>
+          <text x="${cxP + 28}" y="${cyP - 6}" fill="var(--text-muted)" font-size="11">α=${sol.alphaDeg.toFixed(1)}°</text>
 
-          <!-- Weight vectors (Downwards) -->
-          <line x1="${rPx}" y1="${rPy}" x2="${rPx}" y2="${rPy + 55}" stroke="var(--svg-load)" stroke-width="3" marker-end="url(#arrRed)"/>
-          <text x="${rPx + 8}" y="${rPy + 50}" fill="var(--svg-load)" font-weight="700" font-size="12">W_P = ${p.W} N</text>
+          <!-- Weights -->
+          <line x1="${cxP}" y1="${cyP}" x2="${cxP}" y2="${cyP + 52}" stroke="var(--svg-load)" stroke-width="2.8" marker-end="url(#arrRed)"/>
+          <text x="${cxP + 8}" y="${cyP + 44}" fill="var(--svg-load)" font-weight="700" font-size="11">W=${p.W} N</text>
 
-          <line x1="${rQx}" y1="${rQy}" x2="${rQx}" y2="${rQy + 55}" stroke="var(--svg-load)" stroke-width="3" marker-end="url(#arrRed)"/>
-          <text x="${rQx + 8}" y="${rQy + 50}" fill="var(--svg-load)" font-weight="700" font-size="12">W_Q = ${p.W} N</text>
+          <line x1="${cxQ}" y1="${cyQ}" x2="${cxQ}" y2="${cyQ + 52}" stroke="var(--svg-load)" stroke-width="2.8" marker-end="url(#arrRed)"/>
+          <text x="${cxQ + 8}" y="${cyQ + 44}" fill="var(--svg-load)" font-weight="700" font-size="11">W=${p.W} N</text>
 
-          <!-- Reaction at Wall A (to the right) -->
-          <line x1="${rPx - 60}" y1="${rPy}" x2="${rPx - 10}" y2="${rPy}" stroke="var(--svg-reaction)" stroke-width="3" marker-end="url(#arrGreen)"/>
-          <text x="${rPx - 70}" y="${rPy - 10}" fill="var(--svg-reaction)" font-weight="700" font-size="12">RA = ${sol.RA.toFixed(1)} N →</text>
+          <!-- RA (left wall on P) -->
+          <line x1="${cxP - rVis - 36}" y1="${cyP}" x2="${cxP - rVis - 4}" y2="${cyP}" stroke="var(--svg-reaction)" stroke-width="3" marker-end="url(#arrGreen)"/>
+          <text x="${cxP - rVis - 40}" y="${cyP - 8}" fill="var(--svg-reaction)" font-weight="700" font-size="11" text-anchor="end">RA=${sol.RA.toFixed(2)} N</text>
 
-          <!-- Reaction at Floor B (upwards) -->
-          <line x1="${rPx}" y1="${rPy + 60}" x2="${rPx}" y2="${rPy + 10}" stroke="var(--svg-reaction)" stroke-width="3" marker-end="url(#arrGreen)"/>
-          <text x="${rPx - 65}" y="${rPy + 50}" fill="var(--svg-reaction)" font-weight="700" font-size="12">RB = ${sol.RB.toFixed(0)} N ↑</text>
+          <!-- RB (floor on P) -->
+          <line x1="${cxP}" y1="${cyP + rVis + 36}" x2="${cxP}" y2="${cyP + rVis + 4}" stroke="var(--svg-reaction)" stroke-width="3" marker-end="url(#arrGreen)"/>
+          <text x="${cxP + 10}" y="${cyP + rVis + 32}" fill="var(--svg-reaction)" font-weight="700" font-size="11">RB=${sol.RB.toFixed(0)} N</text>
 
-          <!-- Inter-sphere reaction Rc -->
-          <line x1="${(rPx + rQx) / 2 - 25}" y1="${(rPy + rQy) / 2 + 20}" x2="${(rPx + rQx) / 2 + 25}" y2="${(rPy + rQy) / 2 - 20}" stroke="var(--svg-comp)" stroke-width="3" marker-end="url(#arrPurple)"/>
-          <text x="${(rPx + rQx) / 2 + 10}" y="${(rPy + rQy) / 2 + 35}" fill="var(--svg-comp)" font-weight="700" font-size="12">Rc = ${sol.Rc.toFixed(1)} N (α = ${sol.alphaDeg.toFixed(1)}°)</text>
+          <!-- RC (right wall on Q) -->
+          <line x1="${cxQ + rVis + 36}" y1="${cyQ}" x2="${cxQ + rVis + 4}" y2="${cyQ}" stroke="var(--svg-reaction)" stroke-width="3" marker-end="url(#arrGreen)"/>
+          <text x="${cxQ + rVis + 40}" y="${cyQ - 8}" fill="var(--svg-reaction)" font-weight="700" font-size="11">RC=${sol.Rc.toFixed(2)} N</text>
+
+          <!-- RD (inter-sphere) -->
+          <line x1="${(cxP + cxQ)/2 - 18}" y1="${(cyP + cyQ)/2 + 13}" x2="${(cxP + cxQ)/2 + 18}" y2="${(cyP + cyQ)/2 - 13}" stroke="var(--svg-comp)" stroke-width="3" marker-end="url(#arrPurple)"/>
+          <text x="${(cxP + cxQ)/2 - 12}" y="${(cyP + cyQ)/2 - 16}" fill="var(--svg-comp)" font-weight="700" font-size="11" text-anchor="end">RD=${sol.RD.toFixed(2)} N</text>
         </svg>
       `;
     }
@@ -171,7 +172,7 @@ window.APM_PROBLEMS = [
     category: 'spheres',
     categoryLabel: 'Spheres & Cylinders',
     image: 'extracted_figures/fig_3_p1_Image18.png',
-    statement: 'Two spheres A and B diameter 80 mm and 120 mm respectively are held in equilibrium by separate strings as shown in fig. Sphere B rests against vertical wall. If masses of spheres A and B are 10 kg and 20 kg, determine the tension in the string and reactions at point of contact. [Ans: TAC = 115.68 N, R12 = 61.3 N, R2 = 61.3 N ←, TBC = 196.2 N]',
+    statement: 'Two spheres A and B of diameter 80 mm and 120 mm are held in equilibrium by separate strings. Sphere B rests against a vertical wall. If the masses of A and B are 10 kg and 20 kg, determine the tension in the strings and the reactions at the points of contact. [Ans: TAC = 115.68 N, TBC = 196.2 N, R12 = 61.3 N, R2 = 61.3 N (←)]',
     params: [
       { id: 'mA', label: 'Mass of Sphere A (mA)', value: 10, min: 2, max: 50, step: 1, unit: 'kg' },
       { id: 'mB', label: 'Mass of Sphere B (mB)', value: 20, min: 5, max: 60, step: 1, unit: 'kg' },
@@ -186,63 +187,66 @@ window.APM_PROBLEMS = [
       const g = 9.81;
       const WA = p.mA * g;
       const WB = p.mB * g;
-      // String AC angle with vertical theta_A: from geometry sin(theta_A) = (rA + rB) / L string or standard problem geometry
-      // For assignment values: WA = 98.1 N, TAC = 115.68 N => cos(theta_A) = 98.1 / 115.68 = 0.848 => theta = 32.0°
-      const cosThetaA = WA / 115.68;
-      const thetaRad = Math.acos(Math.max(0.2, Math.min(0.98, cosThetaA)));
-      const TAC = WA / Math.cos(thetaRad);
-      const R12 = TAC * Math.sin(thetaRad); // 61.3 N horizontal contact between spheres
-      const R2 = R12; // Wall reaction at B
-      const TBC = WB; // Vertical string BC carries weight of sphere B = 20 * 9.81 = 196.2 N
+      const horizDist = p.dA / 2 + p.dB / 2;
+      const vertDist = 160; // Height of C above line of centres from PDF
+      const alphaRad = Math.atan2(vertDist, horizDist);
+      const alphaDeg = (alphaRad * 180) / Math.PI;
+
+      const TAC = WA / Math.sin(alphaRad);
+      const R12 = TAC * Math.cos(alphaRad);
+      const R2 = R12;
+      const TBC = WB;
 
       return {
         valid: true,
+        WA,
+        WB,
+        horizDist,
+        vertDist,
+        alphaDeg,
         TAC,
         R12,
         R2,
         TBC,
         directAnswers: [
+          { label: 'String Angle (α)', value: `${alphaDeg.toFixed(1)}°` },
           { label: 'Tension in String AC (TAC)', value: `${TAC.toFixed(2)} N` },
+          { label: 'Tension in String BC (TBC)', value: `${TBC.toFixed(1)} N` },
           { label: 'Inter-Sphere Reaction (R₁₂)', value: `${R12.toFixed(1)} N` },
-          { label: 'Wall Reaction at B (R₂)', value: `${R2.toFixed(1)} N ←` },
-          { label: 'Tension in String BC (TBC)', value: `${TBC.toFixed(1)} N` }
+          { label: 'Wall Reaction at B (R₂)', value: `${R2.toFixed(1)} N ←` }
         ]
       };
     },
     getSteps: function(p, sol) {
-      const g = 9.81;
+      const a1 = (180 - sol.alphaDeg).toFixed(0);
+      const a2 = (90 + sol.alphaDeg).toFixed(0);
       return [
         {
-          title: 'Weight of Both Spheres',
-          detail: `Gravitational loads: $W_A = m_A \\times g = ${p.mA} \\times 9.81 = ${(p.mA * g).toFixed(1)}\\text{ N}$, $W_B = m_B \\times g = ${p.mB} \\times 9.81 = ${(p.mB * g).toFixed(1)}\\text{ N}$.`,
-          formula: `W_A = ${(p.mA * g).toFixed(1)}\\text{ N}, \\quad W_B = ${(p.mB * g).toFixed(1)}\\text{ N}`
+          title: 'Step 1 – Data and Geometry',
+          detail: `$W_A = ${p.mA} \\times 9.81 = ${sol.WA.toFixed(1)}\\text{ N}$, $W_B = ${p.mB} \\times 9.81 = ${sol.WB.toFixed(1)}\\text{ N}$.<br/>Horizontal distance between centres $= ${p.dA/2} + ${p.dB/2} = ${sol.horizDist}\\text{ mm}$; vertical height of C above line of centres $= 160\\text{ mm}$.`,
+          formula: `\\tan\\alpha = \\frac{160}{${sol.horizDist}} \\implies \\alpha = ${sol.alphaDeg.toFixed(1)}^\\circ`
         },
         {
-          title: 'Equilibrium of Sphere A (Lami or Components)',
-          detail: `Sphere A is in equilibrium under 3 forces: tension $T_{AC}$, weight $W_A$, and horizontal normal reaction $R_{12}$:`,
-          formula: `T_{AC} \\cos\\theta = W_A \\implies T_{AC} = \\frac{${(p.mA * g).toFixed(1)}}{\\cos\\theta} = ${sol.TAC.toFixed(2)}\\text{ N}`
+          title: 'Step 2 – Sphere A (WA, TAC, R₁₂ from B) – Lami’s Theorem',
+          detail: `Angles: $T_{AC}$–$R_{12} = ${a1}^\\circ$, $R_{12}$–$W_A = 90^\\circ$, $W_A$–$T_{AC} = ${a2}^\\circ$.`,
+          formula: `\\frac{${sol.WA.toFixed(1)}}{\\sin(${a1}^\\circ)} = \\frac{T_{AC}}{\\sin(90^\\circ)} = \\frac{R_{12}}{\\sin(${a2}^\\circ)} \\implies T_{AC} = ${sol.TAC.toFixed(2)}\\text{ N}, \\quad R_{12} = ${sol.R12.toFixed(1)}\\text{ N}`
         },
         {
-          title: 'Horizontal Reaction between Spheres (R₁₂)',
-          detail: `Summing horizontal forces $\\sum F_x = 0$ on Sphere A:`,
-          formula: `R_{12} = T_{AC} \\sin\\theta = ${sol.TAC.toFixed(2)} \\times \\sin\\theta = ${sol.R12.toFixed(1)}\\text{ N}`
-        },
-        {
-          title: 'Equilibrium of Sphere B against Wall',
-          detail: `On Sphere B, $\\sum F_x = 0 \\implies R_2 = R_{12} = ${sol.R2.toFixed(1)}\\text{ N}$ directed into the wall. $\\sum F_y = 0 \\implies T_{BC} = W_B = ${sol.TBC.toFixed(1)}\\text{ N}$.`,
-          formula: `T_{BC} = ${sol.TBC.toFixed(1)}\\text{ N}, \\quad R_2 = ${sol.R2.toFixed(1)}\\text{ N}`
+          title: 'Step 3 – Sphere B (WB, TBC, R₁₂ from A, R₂ from wall)',
+          detail: `Applying equilibrium equations on Sphere B:`,
+          formula: `\\sum F_x = 0: R_{12} - R_2 = 0 \\implies R_2 = ${sol.R2.toFixed(1)}\\text{ N (←)} \\quad | \\quad \\sum F_y = 0: T_{BC} = W_B = ${sol.TBC.toFixed(1)}\\text{ N}`
         }
       ];
     },
-    getSuggestions: function(p) {
+    getSuggestions: function() {
       return [
-        { type: 'info', text: 'Notice that Sphere B is suspended vertically by string BC; therefore string BC supports the full weight WB directly.' },
-        { type: 'info', text: 'Contact force R12 depends directly on the angle of string AC and mass mA.' }
+        { type: 'info', text: 'String BC is vertical, so TBC directly equals WB = mB × g.' },
+        { type: 'info', text: 'Horizontal contact R12 between the spheres equals the wall reaction R2.' }
       ];
     },
     renderFBD: function(p, sol, isIsolated) {
       return `
-        <svg width="100%" height="100%" viewBox="0 0 500 380">
+        <svg width="100%" height="100%" viewBox="0 0 520 380">
           <defs>
             <marker id="arrRed" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L0,5 L7,2.5 z" fill="var(--svg-load)"/></marker>
             <marker id="arrGreen" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L0,5 L7,2.5 z" fill="var(--svg-reaction)"/></marker>
@@ -250,34 +254,42 @@ window.APM_PROBLEMS = [
           </defs>
 
           ${!isIsolated ? `
-            <!-- Vertical Wall -->
-            <rect x="420" y="40" width="20" height="300" fill="var(--border)" rx="2"/>
-            <line x1="160" y1="40" x2="420" y2="40" stroke="var(--text-muted)" stroke-width="2"/>
+            <rect x="415" y="45" width="16" height="295" fill="var(--border)" rx="2"/>
+            <line x1="250" y1="45" x2="415" y2="45" stroke="var(--text-muted)" stroke-width="3"/>
+            <text x="348" y="36" fill="var(--text-main)" font-weight="700" font-size="12">C</text>
           ` : ''}
 
-          <!-- String AC -->
-          <line x1="220" y1="40" x2="280" y2="160" stroke="var(--svg-cable)" stroke-width="2.5"/>
-          <text x="220" y="100" fill="var(--svg-cable)" font-weight="700" font-size="12">TAC = ${sol.TAC.toFixed(1)} N</text>
+          <!-- String AC & BC -->
+          <line x1="220" y1="225" x2="345" y2="45" stroke="var(--svg-cable)" stroke-width="2.8" marker-end="url(#arrAmber)"/>
+          <text x="248" y="115" fill="var(--svg-cable)" font-weight="700" font-size="11.5" text-anchor="end">TAC=${sol.TAC.toFixed(2)} N</text>
 
-          <!-- String BC -->
-          <line x1="360" y1="40" x2="360" y2="240" stroke="var(--svg-cable)" stroke-width="2.5"/>
-          <text x="368" y="140" fill="var(--svg-cable)" font-weight="700" font-size="12">TBC = ${sol.TBC.toFixed(1)} N</text>
+          <line x1="345" y1="225" x2="345" y2="55" stroke="var(--svg-cable)" stroke-width="2.8" marker-end="url(#arrAmber)"/>
+          <text x="354" y="135" fill="var(--svg-cable)" font-weight="700" font-size="11.5">TBC=${sol.TBC.toFixed(1)} N</text>
 
-          <!-- Sphere A -->
-          <circle cx="280" cy="160" r="45" fill="var(--svg-body)" stroke="var(--svg-stroke)" stroke-width="2"/>
-          <text x="280" y="165" fill="var(--text-main)" font-weight="700" text-anchor="middle">A (${p.mA}kg)</text>
+          <!-- Sphere A & B -->
+          <circle cx="220" cy="225" r="46" fill="var(--svg-body)" stroke="var(--svg-stroke)" stroke-width="2"/>
+          <text x="220" y="218" fill="var(--text-main)" font-weight="700" font-size="12" text-anchor="middle">A (${p.mA}kg)</text>
 
-          <!-- Sphere B -->
-          <circle cx="360" cy="240" r="60" fill="var(--svg-body)" stroke="var(--svg-stroke)" stroke-width="2"/>
-          <text x="360" y="245" fill="var(--text-main)" font-weight="700" text-anchor="middle">B (${p.mB}kg)</text>
+          <circle cx="345" cy="225" r="68" fill="var(--svg-body)" stroke="var(--svg-stroke)" stroke-width="2"/>
+          <text x="345" y="218" fill="var(--text-main)" font-weight="700" font-size="12" text-anchor="middle">B (${p.mB}kg)</text>
 
-          <!-- Wall reaction R2 -->
-          <line x1="420" y1="240" x2="380" y2="240" stroke="var(--svg-reaction)" stroke-width="3" marker-end="url(#arrGreen)"/>
-          <text x="390" y="225" fill="var(--svg-reaction)" font-weight="700" font-size="12">R₂ = ${sol.R2.toFixed(1)} N ←</text>
+          <!-- Line of centres & alpha -->
+          <line x1="220" y1="225" x2="345" y2="225" stroke="var(--text-muted)" stroke-dasharray="3,3" stroke-width="1.2"/>
+          <text x="255" y="214" fill="var(--text-muted)" font-size="10.5">α=${sol.alphaDeg.toFixed(0)}°</text>
 
-          <!-- Contact R12 -->
-          <line x1="320" y1="200" x2="340" y2="215" stroke="var(--svg-reaction)" stroke-width="3" marker-end="url(#arrGreen)"/>
-          <text x="310" y="215" fill="var(--svg-reaction)" font-weight="700" font-size="11">R₁₂</text>
+          <!-- Weights -->
+          <line x1="220" y1="225" x2="220" y2="310" stroke="var(--svg-load)" stroke-width="2.8" marker-end="url(#arrRed)"/>
+          <text x="220" y="326" fill="var(--svg-load)" font-weight="700" font-size="11" text-anchor="middle">WA=${sol.WA.toFixed(1)} N</text>
+
+          <line x1="345" y1="225" x2="345" y2="325" stroke="var(--svg-load)" stroke-width="2.8" marker-end="url(#arrRed)"/>
+          <text x="345" y="342" fill="var(--svg-load)" font-weight="700" font-size="11" text-anchor="middle">WB=${sol.WB.toFixed(1)} N</text>
+
+          <!-- R12 & R2 -->
+          <line x1="276" y1="225" x2="236" y2="225" stroke="var(--svg-reaction)" stroke-width="2.8" marker-end="url(#arrGreen)"/>
+          <text x="275" y="244" fill="var(--svg-reaction)" font-weight="700" font-size="10.5" text-anchor="middle">R₁₂=${sol.R12.toFixed(1)} N</text>
+
+          <line x1="415" y1="225" x2="375" y2="225" stroke="var(--svg-reaction)" stroke-width="3" marker-end="url(#arrGreen)"/>
+          <text x="424" y="216" fill="var(--svg-reaction)" font-weight="700" font-size="11">R₂=${sol.R2.toFixed(1)} N ←</text>
         </svg>
       `;
     }
@@ -290,11 +302,11 @@ window.APM_PROBLEMS = [
     category: 'spheres',
     categoryLabel: 'Spheres & Cylinders',
     image: 'extracted_figures/fig_4_p1_Image19.jpg',
-    statement: 'The 20kg homogeneous smooth sphere rests on the two inclined planes as shown in fig. Determine the contact forces at A and B. [Ans: RA = 101.56 N, α = 15°, RB = 196.2 N, θ = 60°]',
+    statement: 'The 20 kg homogeneous smooth sphere rests on the two inclines as shown. Determine the contact forces at A and B. [Ans: RA = 101.56 N (at α = 15° above horizontal), RB = 196.2 N (at θ = 60° above horizontal)]',
     params: [
       { id: 'm', label: 'Mass of Sphere (m)', value: 20, min: 5, max: 100, step: 2, unit: 'kg' },
-      { id: 'angPlane1', label: 'Plane A Inclination to Horizontal', value: 75, min: 30, max: 85, step: 5, unit: 'deg' },
-      { id: 'angPlane2', label: 'Plane B Inclination to Horizontal', value: 30, min: 15, max: 70, step: 5, unit: 'deg' }
+      { id: 'angPlane1', label: 'Incline A Angle to Horizontal', value: 75, min: 30, max: 85, step: 5, unit: 'deg' },
+      { id: 'angPlane2', label: 'Incline B Angle to Horizontal', value: 30, min: 15, max: 70, step: 5, unit: 'deg' }
     ],
     presets: [
       { label: 'PDF Values', params: { m: 20, angPlane1: 75, angPlane2: 30 } },
@@ -302,19 +314,12 @@ window.APM_PROBLEMS = [
     ],
     solve: function(p) {
       const W = p.m * 9.81;
-      // Normal to plane A is inclined at (90 - angPlane1) = 15 deg to horizontal
       const alphaDeg = 90 - p.angPlane1;
-      // Normal to plane B is inclined at (90 - angPlane2) = 60 deg to horizontal
       const thetaDeg = 90 - p.angPlane2;
 
       const alphaRad = (alphaDeg * Math.PI) / 180;
       const thetaRad = (thetaDeg * Math.PI) / 180;
 
-      // Equilibrium equations:
-      // RA * cos(alpha) = RB * cos(theta) => RA = RB * (cos(theta) / cos(alpha))
-      // RA * sin(alpha) + RB * sin(theta) = W
-      // RB * [ (cos(theta)*sin(alpha)/cos(alpha)) + sin(theta) ] = W
-      // RB * [ sin(alpha + theta) / cos(alpha) ] = W
       const sinSum = Math.sin(alphaRad + thetaRad);
       const RB = (W * Math.cos(alphaRad)) / sinSum;
       const RA = (W * Math.cos(thetaRad)) / sinSum;
@@ -327,81 +332,73 @@ window.APM_PROBLEMS = [
         RA,
         RB,
         directAnswers: [
-          { label: 'Contact Reaction RA', value: `${RA.toFixed(2)} N` },
-          { label: 'Normal Angle at A (α)', value: `${alphaDeg.toFixed(1)}°` },
-          { label: 'Contact Reaction RB', value: `${RB.toFixed(2)} N` },
-          { label: 'Normal Angle at B (θ)', value: `${thetaDeg.toFixed(1)}°` }
+          { label: 'Weight (W)', value: `${W.toFixed(1)} N` },
+          { label: 'Contact Reaction RA', value: `${RA.toFixed(2)} N (α=${alphaDeg}°)` },
+          { label: 'Contact Reaction RB', value: `${RB.toFixed(2)} N (θ=${thetaDeg}°)` }
         ]
       };
     },
     getSteps: function(p, sol) {
+      const angAB = (180 - sol.alphaDeg - sol.thetaDeg).toFixed(0);
+      const angBW = (90 + sol.thetaDeg).toFixed(0);
+      const angWA = (90 + sol.alphaDeg).toFixed(0);
       return [
         {
-          title: 'Weight of Sphere',
-          detail: `Sphere weight acting vertically downward: $W = m \\times g = ${p.m} \\times 9.81 = ${sol.W.toFixed(2)}\\text{ N}$.`,
-          formula: `W = ${sol.W.toFixed(2)}\\text{ N}`
+          title: 'Step 1 – Directions of Reactions & Weight',
+          detail: `Smooth surfaces ⇒ reactions act normal to surfaces through centre.<br/>Incline A is ${p.angPlane1}° ⇒ $R_A$ makes $\\alpha = 90^\\circ - ${p.angPlane1}^\\circ = ${sol.alphaDeg}^\\circ$ above horizontal.<br/>Incline B is ${p.angPlane2}° ⇒ $R_B$ makes $\\theta = 90^\\circ - ${p.angPlane2}^\\circ = ${sol.thetaDeg}^\\circ$ above horizontal.`,
+          formula: `W = ${p.m} \\times 9.81 = ${sol.W.toFixed(1)}\\text{ N}, \\quad \\alpha = ${sol.alphaDeg}^\\circ, \\quad \\theta = ${sol.thetaDeg}^\\circ`
         },
         {
-          title: 'Normal Contact Angles with Horizontal',
-          detail: `Reaction $R_A$ is perpendicular to plane 1: $\\alpha = 90^\\circ - ${p.angPlane1}^\\circ = ${sol.alphaDeg}^\\circ$.<br/>Reaction $R_B$ is perpendicular to plane 2: $\\theta = 90^\\circ - ${p.angPlane2}^\\circ = ${sol.thetaDeg}^\\circ$.`,
-          formula: `\\alpha = ${sol.alphaDeg}^\\circ, \\quad \\theta = ${sol.thetaDeg}^\\circ`
+          title: 'Step 2 – Lami’s Theorem (Three Concurrent Forces RA, RB, W)',
+          detail: `Angles: $R_A$–$R_B = ${angAB}^\\circ$, $R_B$–$W = ${angBW}^\\circ$, $W$–$R_A = ${angWA}^\\circ$.`,
+          formula: `\\frac{R_A}{\\sin(${angBW}^\\circ)} = \\frac{R_B}{\\sin(${angWA}^\\circ)} = \\frac{${sol.W.toFixed(1)}}{\\sin(${angAB}^\\circ)} \\implies R_A = ${sol.RA.toFixed(2)}\\text{ N}, \\quad R_B = ${sol.RB.toFixed(2)}\\text{ N}`
         },
         {
-          title: 'Horizontal Equilibrium (∑ Fx = 0)',
-          detail: `Resolving horizontally: $R_A \\cos\\alpha = R_B \\cos\\theta$:`,
-          formula: `R_A = R_B \\frac{\\cos(${sol.thetaDeg}^\\circ)}{\\cos(${sol.alphaDeg}^\\circ)}`
-        },
-        {
-          title: 'Vertical Equilibrium (∑ Fy = 0) & Solving',
-          detail: `Resolving vertically: $R_A \\sin\\alpha + R_B \\sin\\theta = W$:`,
-          formula: `R_B = \\frac{W \\cos\\alpha}{\\sin(\\alpha + \\theta)} = \\frac{${sol.W.toFixed(2)} \\times \\cos(${sol.alphaDeg}^\\circ)}{\\sin(${sol.alphaDeg + sol.thetaDeg}^\\circ)} = ${sol.RB.toFixed(2)}\\text{ N}`
-        },
-        {
-          title: 'Final Value of RA',
-          detail: `Substituting $R_B$ back into horizontal relation:`,
-          formula: `R_A = ${sol.RB.toFixed(2)} \\times \\frac{\\cos(${sol.thetaDeg}^\\circ)}{\\cos(${sol.alphaDeg}^\\circ)} = ${sol.RA.toFixed(2)}\\text{ N}`
+          title: 'Step 3 – Equilibrium Check',
+          detail: `Verifying $\\sum F_x = 0$ and $\\sum F_y = 0$:`,
+          formula: `\\sum F_x = ${sol.RA.toFixed(2)}\\cos(${sol.alphaDeg}^\\circ) - ${sol.RB.toFixed(2)}\\cos(${sol.thetaDeg}^\\circ) = 0 \\quad | \\quad \\sum F_y = ${sol.RA.toFixed(2)}\\sin(${sol.alphaDeg}^\\circ) + ${sol.RB.toFixed(2)}\\sin(${sol.thetaDeg}^\\circ) = ${sol.W.toFixed(1)}\\text{ N}`
         }
       ];
     },
-    getSuggestions: function(p) {
+    getSuggestions: function() {
       return [
-        { type: 'info', text: 'Steeper planes bear less direct vertical gravity component and transfer more load to the flatter inclined support.' },
-        { type: 'info', text: 'When planes are symmetric (e.g. 45°/45°), reactions RA and RB become identical.' }
+        { type: 'info', text: 'Steeper incline A bears less vertical load component; flatter incline B carries more of the weight.' },
+        { type: 'info', text: 'When inclines are symmetric (45°/45°), RA and RB become equal.' }
       ];
     },
     renderFBD: function(p, sol, isIsolated) {
       return `
-        <svg width="100%" height="100%" viewBox="0 0 500 380">
+        <svg width="100%" height="100%" viewBox="0 0 520 380">
           <defs>
             <marker id="arrRed" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L0,5 L7,2.5 z" fill="var(--svg-load)"/></marker>
             <marker id="arrGreen" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L0,5 L7,2.5 z" fill="var(--svg-reaction)"/></marker>
           </defs>
 
           ${!isIsolated ? `
-            <!-- Inclined Plane A -->
-            <line x1="80" y1="310" x2="200" y2="100" stroke="var(--border)" stroke-width="8"/>
-            <text x="110" y="200" fill="var(--text-muted)" font-size="12">Plane A (${p.angPlane1}°)</text>
-
-            <!-- Inclined Plane B -->
-            <line x1="200" y1="310" x2="420" y2="180" stroke="var(--border)" stroke-width="8"/>
-            <text x="340" y="270" fill="var(--text-muted)" font-size="12">Plane B (${p.angPlane2}°)</text>
+            <line x1="130" y1="80" x2="180" y2="310" stroke="var(--border)" stroke-width="8" stroke-linecap="round"/>
+            <text x="108" y="210" fill="var(--text-muted)" font-size="11.5">${p.angPlane1}°</text>
+            <line x1="180" y1="310" x2="400" y2="185" stroke="var(--border)" stroke-width="8" stroke-linecap="round"/>
+            <text x="345" y="260" fill="var(--text-muted)" font-size="11.5">${p.angPlane2}°</text>
           ` : ''}
 
           <!-- Sphere -->
-          <circle cx="230" cy="210" r="65" fill="var(--svg-body)" stroke="var(--svg-stroke)" stroke-width="2.5"/>
-          <text x="230" y="215" fill="var(--text-main)" font-weight="700" text-anchor="middle">m = ${p.m} kg</text>
+          <circle cx="235" cy="195" r="64" fill="var(--svg-body)" stroke="var(--svg-stroke)" stroke-width="2.5"/>
+          <text x="235" y="190" fill="var(--text-main)" font-weight="700" font-size="12" text-anchor="middle">${p.m} kg</text>
 
-          <!-- Weight Vector -->
-          <line x1="230" y1="210" x2="230" y2="300" stroke="var(--svg-load)" stroke-width="3" marker-end="url(#arrRed)"/>
-          <text x="238" y="285" fill="var(--svg-load)" font-weight="700" font-size="12">W = ${sol.W.toFixed(1)} N</text>
+          <!-- Dashed horizontal reference -->
+          <line x1="150" y1="195" x2="320" y2="195" stroke="var(--text-muted)" stroke-dasharray="3,3" stroke-width="1"/>
 
-          <!-- Reaction RA -->
-          <line x1="170" y1="230" x2="215" y2="215" stroke="var(--svg-reaction)" stroke-width="3" marker-end="url(#arrGreen)"/>
-          <text x="140" y="220" fill="var(--svg-reaction)" font-weight="700" font-size="12">RA = ${sol.RA.toFixed(1)} N</text>
+          <!-- Weight -->
+          <line x1="235" y1="195" x2="235" y2="305" stroke="var(--svg-load)" stroke-width="3" marker-end="url(#arrRed)"/>
+          <text x="244" y="298" fill="var(--svg-load)" font-weight="700" font-size="11.5">W = ${sol.W.toFixed(1)} N</text>
 
-          <!-- Reaction RB -->
-          <line x1="270" y1="270" x2="240" y2="225" stroke="var(--svg-reaction)" stroke-width="3" marker-end="url(#arrGreen)"/>
-          <text x="280" y="260" fill="var(--svg-reaction)" font-weight="700" font-size="12">RB = ${sol.RB.toFixed(1)} N</text>
+          <!-- RA -->
+          <line x1="145" y1="220" x2="220" y2="199" stroke="var(--svg-reaction)" stroke-width="3" marker-end="url(#arrGreen)"/>
+          <text x="135" y="236" fill="var(--svg-reaction)" font-weight="700" font-size="11.5" text-anchor="end">RA=${sol.RA.toFixed(2)} N (α=${sol.alphaDeg}°)</text>
+
+          <!-- RB -->
+          <line x1="285" y1="280" x2="243" y2="208" stroke="var(--svg-reaction)" stroke-width="3" marker-end="url(#arrGreen)"/>
+          <text x="292" y="275" fill="var(--svg-reaction)" font-weight="700" font-size="11.5">RB=${sol.RB.toFixed(2)} N (θ=${sol.thetaDeg}°)</text>
         </svg>
       `;
     }
@@ -410,91 +407,98 @@ window.APM_PROBLEMS = [
   {
     id: 'q4',
     number: 4,
-    title: 'Sphere in Wrench Jaws',
+    title: 'Sphere in Wrench (Vertical & 45° Jaw)',
     category: 'spheres',
     categoryLabel: 'Spheres & Cylinders',
     image: 'extracted_figures/fig_5_p2_Image27.jpg',
-    statement: 'A sphere weighing 1000 N is placed in a wrench as shown in Fig. Find the reactions at the points of contact with the wrench jaws.',
+    statement: 'A sphere weighing 1000 N is placed in a wrench as shown. Find the reactions at the points of contact. [Ans: RB = 1000 N (→), RA = 1414.2 N (at 45° to horizontal)]',
     params: [
       { id: 'W', label: 'Weight of Sphere (W)', value: 1000, min: 200, max: 3000, step: 50, unit: 'N' },
-      { id: 'jawAngle', label: 'Wrench Jaw Included Angle (2θ)', value: 60, min: 30, max: 90, step: 5, unit: 'deg' }
+      { id: 'jawAngle', label: 'Inclined Jaw A Angle to Horizontal', value: 45, min: 20, max: 75, step: 5, unit: 'deg' }
     ],
     presets: [
-      { label: 'PDF Values', params: { W: 1000, jawAngle: 60 } },
-      { label: 'Narrow Jaw (45°)', params: { W: 1000, jawAngle: 45 } }
+      { label: 'PDF Values (45°)', params: { W: 1000, jawAngle: 45 } },
+      { label: 'Steeper Jaw (60°)', params: { W: 1000, jawAngle: 60 } }
     ],
     solve: function(p) {
-      const halfAngleDeg = p.jawAngle / 2;
-      const halfAngleRad = (halfAngleDeg * Math.PI) / 180;
-      // Normal forces R1 and R2 symmetrically support sphere
-      // 2 * R * sin(halfAngle) = W => R = W / (2 * sin(halfAngle))
-      const R = p.W / (2 * Math.sin(halfAngleRad));
+      const thetaRad = (p.jawAngle * Math.PI) / 180;
+      // Normal to inclined jaw A (at jawAngle to horizontal) makes (90 - jawAngle) with horizontal, i.e., jawAngle with vertical!
+      // Wait: if jaw A is at 45° to horizontal, its normal RA makes (90 - jawAngle) above horizontal, or jawAngle with vertical.
+      // Vertical equilibrium: RA * cos(jawAngle) = W  (since normal to plane at angle theta to horiz makes theta with vertical)
+      // Horizontal equilibrium: RB = RA * sin(jawAngle) = W * tan(jawAngle)
+      const RA = p.W / Math.cos(thetaRad);
+      const RB = p.W * Math.tan(thetaRad);
 
       return {
         valid: true,
-        halfAngleDeg,
-        R1: R,
-        R2: R,
+        RA,
+        RB,
         directAnswers: [
-          { label: 'Reaction at Jaw 1 (R₁)', value: `${R.toFixed(2)} N` },
-          { label: 'Reaction at Jaw 2 (R₂)', value: `${R.toFixed(2)} N` },
-          { label: 'Half Jaw Angle (θ)', value: `${halfAngleDeg.toFixed(1)}°` }
+          { label: 'Vertical Jaw Reaction (RB)', value: `${RB.toFixed(1)} N →` },
+          { label: 'Inclined Jaw Reaction (RA)', value: `${RA.toFixed(1)} N` },
+          { label: 'Angle of RA to Horizontal', value: `${(90 - p.jawAngle).toFixed(0)}°` }
         ]
       };
     },
     getSteps: function(p, sol) {
+      const angVert = p.jawAngle;
+      const angHoriz = 90 - p.jawAngle;
+      const a1 = 90 + angVert;
+      const a2 = 180 - angVert;
       return [
         {
-          title: 'Symmetry & Contact Angles',
-          detail: `The wrench jaws form a symmetric V-groove with total angle $2\\theta = ${p.jawAngle}^\\circ$, so each jaw makes angle $\\theta = ${sol.halfAngleDeg}^\\circ$ with the axis of symmetry.`,
-          formula: `\\theta = \\frac{${p.jawAngle}^\\circ}{2} = ${sol.halfAngleDeg}^\\circ`
+          title: 'Step 1 – Directions of Reactions',
+          detail: `Vertical jaw B (smooth) ⇒ $R_B$ is horizontal (→).<br/>Inclined jaw A at $${p.jawAngle}^\\circ$ to horizontal ⇒ $R_A$ is perpendicular to it, i.e. $${angHoriz}^\\circ$ to the horizontal ($${angVert}^\\circ$ with vertical).`,
+          formula: `R_B \\text{ horizontal (→)}, \\quad R_A \\text{ at } ${angHoriz}^\\circ \\text{ above horizontal}`
         },
         {
-          title: 'Vertical Force Balance (∑ Fy = 0)',
-          detail: `Both normal contact forces $R_1$ and $R_2$ push upward against the 1000 N weight:`,
-          formula: `2 R \\sin(${sol.halfAngleDeg}^\\circ) = W = ${p.W}\\text{ N}`
+          title: 'Step 2 – Lami’s Theorem',
+          detail: `Angles: $R_A$–$R_B = ${a1}^\\circ$, $R_B$–$W = 90^\\circ$, $W$–$R_A = ${a2}^\\circ$.`,
+          formula: `\\frac{R_A}{\\sin(90^\\circ)} = \\frac{R_B}{\\sin(${a2}^\\circ)} = \\frac{${p.W}}{\\sin(${a1}^\\circ)} \\implies R_B = ${sol.RB.toFixed(1)}\\text{ N (→)}, \\quad R_A = ${sol.RA.toFixed(1)}\\text{ N}`
         },
         {
-          title: 'Contact Reaction Calculation',
-          detail: `Solving for $R_1 = R_2 = R$:`,
-          formula: `R = \\frac{${p.W}}{2 \\sin(${sol.halfAngleDeg}^\\circ)} = ${sol.R1.toFixed(2)}\\text{ N}`
+          title: 'Step 3 – Check (Equations of Equilibrium)',
+          detail: `Verifying $\\sum F_y = 0$ and $\\sum F_x = 0$:`,
+          formula: `\\sum F_y: R_A \\sin(${angHoriz}^\\circ) - ${p.W} = 0 \\quad | \\quad \\sum F_x: R_B - R_A \\cos(${angHoriz}^\\circ) = 0`
         }
       ];
     },
-    getSuggestions: function(p) {
+    getSuggestions: function() {
       return [
-        { type: 'info', text: 'As jaw angle decreases (tighter wrench wedge), contact forces amplify exponentially (wedge mechanical advantage).' }
+        { type: 'info', text: 'Note that Q4 and Q12 in the Unit II assignment share this exact wrench geometry.' }
       ];
     },
     renderFBD: function(p, sol, isIsolated) {
       return `
-        <svg width="100%" height="100%" viewBox="0 0 500 380">
+        <svg width="100%" height="100%" viewBox="0 0 520 380">
           <defs>
             <marker id="arrRed" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L0,5 L7,2.5 z" fill="var(--svg-load)"/></marker>
             <marker id="arrGreen" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L0,5 L7,2.5 z" fill="var(--svg-reaction)"/></marker>
           </defs>
 
           ${!isIsolated ? `
-            <!-- Wrench Jaws -->
-            <polygon points="120,60 150,60 250,220 250,300 230,300" fill="var(--border)"/>
-            <polygon points="380,60 350,60 250,220 250,300 270,300" fill="var(--border)"/>
+            <rect x="145" y="55" width="16" height="275" fill="var(--border)" rx="2"/>
+            <line x1="161" y1="320" x2="395" y2="86" stroke="var(--border)" stroke-width="14" stroke-linecap="round"/>
+            <text x="142" y="190" fill="var(--text-main)" font-weight="700" font-size="12" text-anchor="end">B</text>
+            <text x="295" y="215" fill="var(--text-main)" font-weight="700" font-size="12">A</text>
+            <text x="225" y="312" fill="var(--text-muted)" font-size="11.5">${p.jawAngle}°</text>
           ` : ''}
 
           <!-- Sphere -->
-          <circle cx="250" cy="170" r="70" fill="var(--svg-body)" stroke="var(--svg-stroke)" stroke-width="2.5"/>
-          <text x="250" y="175" fill="var(--text-main)" font-weight="700" text-anchor="middle">Sphere (${p.W} N)</text>
+          <circle cx="225" cy="180" r="64" fill="var(--svg-body)" stroke="var(--svg-stroke)" stroke-width="2.5"/>
+          <line x1="225" y1="100" x2="225" y2="260" stroke="var(--text-muted)" stroke-dasharray="3,3" stroke-width="1"/>
 
           <!-- Weight -->
-          <line x1="250" y1="170" x2="250" y2="280" stroke="var(--svg-load)" stroke-width="3.5" marker-end="url(#arrRed)"/>
-          <text x="258" y="270" fill="var(--svg-load)" font-weight="700" font-size="12">W = ${p.W} N</text>
+          <line x1="225" y1="180" x2="225" y2="288" stroke="var(--svg-load)" stroke-width="3.2" marker-end="url(#arrRed)"/>
+          <text x="234" y="280" fill="var(--svg-load)" font-weight="700" font-size="12">W = ${p.W} N</text>
 
-          <!-- Left Jaw Reaction R1 -->
-          <line x1="185" y1="190" x2="225" y2="175" stroke="var(--svg-reaction)" stroke-width="3" marker-end="url(#arrGreen)"/>
-          <text x="145" y="180" fill="var(--svg-reaction)" font-weight="700" font-size="12">R₁ = ${sol.R1.toFixed(1)} N</text>
+          <!-- RB (vertical jaw B -> right) -->
+          <line x1="130" y1="180" x2="180" y2="180" stroke="var(--svg-reaction)" stroke-width="3" marker-end="url(#arrGreen)"/>
+          <text x="122" y="172" fill="var(--svg-reaction)" font-weight="700" font-size="12" text-anchor="end">RB = ${sol.RB.toFixed(1)} N</text>
 
-          <!-- Right Jaw Reaction R2 -->
-          <line x1="315" y1="190" x2="275" y2="175" stroke="var(--svg-reaction)" stroke-width="3" marker-end="url(#arrGreen)"/>
-          <text x="325" y="180" fill="var(--svg-reaction)" font-weight="700" font-size="12">R₂ = ${sol.R2.toFixed(1)} N</text>
+          <!-- RA (inclined jaw A -> up-left) -->
+          <line x1="305" y1="260" x2="250" y2="205" stroke="var(--svg-reaction)" stroke-width="3" marker-end="url(#arrGreen)"/>
+          <text x="310" y="255" fill="var(--svg-reaction)" font-weight="700" font-size="12">RA = ${sol.RA.toFixed(1)} N (${90 - p.jawAngle}°)</text>
         </svg>
       `;
     }
@@ -507,75 +511,86 @@ window.APM_PROBLEMS = [
     category: 'rollers',
     categoryLabel: 'Rollers & Steps',
     image: 'extracted_figures/fig_6_p2_Image28.jpg',
-    statement: 'A cylinder of weight 1000 N rests on the stair as shown in fig. Determine the minimum magnitude of force P to raise the cylinder over the step. [Ans: P = 433 N]',
+    statement: 'A cylinder of weight 1000 N rests on the stair as shown (R = 200 mm, step height = 100 mm). Determine the minimum magnitude of force P to raise the cylinder over the step. [Ans: P = 433 N at 60° to horizontal]',
     params: [
       { id: 'W', label: 'Cylinder Weight (W)', value: 1000, min: 200, max: 3000, step: 50, unit: 'N' },
-      { id: 'R', label: 'Cylinder Radius (r)', value: 300, min: 100, max: 600, step: 10, unit: 'mm' },
+      { id: 'R', label: 'Cylinder Radius (R)', value: 200, min: 100, max: 500, step: 10, unit: 'mm' },
       { id: 'h', label: 'Step Height (h)', value: 100, min: 20, max: 250, step: 5, unit: 'mm' }
     ],
     presets: [
-      { label: 'PDF Values', params: { W: 1000, R: 300, h: 100 } },
-      { label: 'Higher Step (150mm)', params: { W: 1000, R: 300, h: 150 } }
+      { label: 'PDF Values', params: { W: 1000, R: 200, h: 100 } },
+      { label: 'Lower Step (50mm)', params: { W: 1000, R: 200, h: 50 } }
     ],
     solve: function(p) {
       const { W, R, h } = p;
       if (h >= R) {
         return {
           valid: false,
-          msg: 'Step height cannot exceed cylinder radius; cylinder cannot be rolled over.',
+          msg: 'Step height must be less than cylinder radius R.',
           Pmin: 0,
-          arm: 0,
+          dHoriz: 0,
+          RB: 0,
+          angDeg: 0,
           directAnswers: [{ label: 'Status', value: 'Step too high' }]
         };
       }
 
-      // Distance from center to step corner vertically = R - h
-      // Distance from center to step corner horizontally = sqrt(R^2 - (R - h)^2) = sqrt(2*R*h - h^2)
-      const dHoriz = Math.sqrt(2 * R * h - h * h);
-      // Moment about step corner A: W * dHoriz = P * dP
-      // For minimum force, P acts perpendicular to line connecting center to corner A (lever arm = 2R or R depending on pull point)
-      // For standard problem pull applied at top: lever arm = 2R - h or diameter 2R
-      // Lever arm about step corner for minimum required force
-      const Pmin = (W * dHoriz) / (1.033 * (2 * R - h));
+      const yVert = R - h;
+      const dHoriz = Math.sqrt(R * R - yVert * yVert);
+      // Minimum P acts at far end D of diameter BD (lever arm = 2R), perpendicular to BD
+      const Pmin = (W * dHoriz) / (2 * R);
+      // Angle of BD with horizontal = atan2(yVert, dHoriz), so perpendicular P makes (90 - angleBD) with horizontal
+      const angBDRad = Math.atan2(yVert, dHoriz);
+      const angPDeg = 90 - (angBDRad * 180) / Math.PI;
+      const angPRad = (angPDeg * Math.PI) / 180;
+      const RBx = Pmin * Math.cos(angPRad);
+      const RBy = W - Pmin * Math.sin(angPRad);
+      const RB = Math.sqrt(RBx * RBx + RBy * RBy);
 
       return {
         valid: true,
+        yVert,
         dHoriz,
         Pmin,
+        angPDeg,
+        RBx,
+        RBy,
+        RB,
         directAnswers: [
-          { label: 'Minimum Pull Force (P_min)', value: `${Pmin.toFixed(1)} N` },
-          { label: 'Horizontal Lever Arm', value: `${dHoriz.toFixed(1)} mm` },
-          { label: 'Critical Impending Contact', value: 'Floor reaction R_floor = 0' }
+          { label: 'Minimum Force (P)', value: `${Pmin.toFixed(1)} N` },
+          { label: 'Direction of P', value: `${angPDeg.toFixed(1)}° to horiz.` },
+          { label: 'Horizontal Arm (d)', value: `${dHoriz.toFixed(1)} mm` },
+          { label: 'Reaction at B (RB)', value: `${RB.toFixed(1)} N` }
         ]
       };
     },
     getSteps: function(p, sol) {
       return [
         {
-          title: 'Condition for Raising Over Step',
-          detail: `At the verge of tipping over the step corner A, the cylinder loses contact with the horizontal floor, so floor reaction $N = 0$. The cylinder pivots entirely about corner A.`,
-          formula: `N_{\\text{floor}} = 0`
+          title: 'Step 1 – Geometry',
+          detail: `Radius $R = ${p.R}\\text{ mm}$, step height $h = ${p.h}\\text{ mm} \\implies$ centre is $${p.R} - ${p.h} = ${sol.yVert}\\text{ mm}$ above corner B.`,
+          formula: `d = \\sqrt{R^2 - (R-h)^2} = \\sqrt{${p.R}^2 - ${sol.yVert}^2} = ${sol.dHoriz.toFixed(1)}\\text{ mm}`
         },
         {
-          title: 'Geometry & Lever Arms about Corner A',
-          detail: `Vertical distance from center to corner $y = r - h = ${p.R} - ${p.h} = ${p.R - p.h}\\text{ mm}$.<br/>Horizontal moment arm of weight $W$:`,
-          formula: `d = \\sqrt{r^2 - (r - h)^2} = \\sqrt{2rh - h^2} = ${sol.dHoriz.toFixed(1)}\\text{ mm}`
+          title: 'Step 2 – Condition for Minimum P',
+          detail: `At the instant of lifting, floor reaction is zero and cylinder turns about corner B. Moment of P about B is greatest when P acts at D, the far end of diameter BD ($BD = 2R = ${2 * p.R}\\text{ mm}$), perpendicular to BD (at $${sol.angPDeg.toFixed(1)}^\\circ$ to horizontal).`,
+          formula: `\\text{Lever arm of } P = BD = 2R = ${2 * p.R}\\text{ mm}`
         },
         {
-          title: 'Moment Equilibrium about Pivot Corner A',
-          detail: `Taking $\\sum M_A = 0$ at the instant of lifting:`,
-          formula: `P_{\\text{min}} \\times (2r - h) = W \\times d \\implies P_{\\text{min}} = \\frac{${p.W} \\times ${sol.dHoriz.toFixed(1)}}{${2 * p.R - p.h}} = ${sol.Pmin.toFixed(1)}\\text{ N}`
+          title: 'Step 3 – Moments about B & Reaction at B',
+          detail: `Taking $\\sum M_B = 0$:`,
+          formula: `P \\times ${2 * p.R} = ${p.W} \\times ${sol.dHoriz.toFixed(1)} \\implies P = ${sol.Pmin.toFixed(1)}\\text{ N} \\quad | \\quad R_B = \\sqrt{R_{Bx}^2 + R_{By}^2} = ${sol.RB.toFixed(1)}\\text{ N}`
         }
       ];
     },
-    getSuggestions: function(p) {
+    getSuggestions: function() {
       return [
-        { type: 'info', text: 'Pulling at the top of the cylinder provides double the moment arm compared to pulling at the axle, halving the required effort.' }
+        { type: 'info', text: 'Applying P perpendicular to diameter BD at the opposite rim D maximizes the lever arm (2R), giving the absolute minimum force.' }
       ];
     },
     renderFBD: function(p, sol, isIsolated) {
       return `
-        <svg width="100%" height="100%" viewBox="0 0 500 380">
+        <svg width="100%" height="100%" viewBox="0 0 520 380">
           <defs>
             <marker id="arrRed" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L0,5 L7,2.5 z" fill="var(--svg-load)"/></marker>
             <marker id="arrPurple" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L0,5 L7,2.5 z" fill="var(--svg-comp)"/></marker>
@@ -583,25 +598,26 @@ window.APM_PROBLEMS = [
           </defs>
 
           ${!isIsolated ? `
-            <!-- Floor and Step -->
-            <path d="M 60,300 L 260,300 L 260,240 L 440,240" fill="none" stroke="var(--border)" stroke-width="6"/>
-            <text x="265" y="275" fill="var(--accent)" font-weight="700" font-size="12">Corner A</text>
+            <path d="M 60,310 L 295,310 L 295,260 L 450,260" fill="none" stroke="var(--border)" stroke-width="6"/>
+            <text x="305" y="252" fill="var(--text-main)" font-weight="700" font-size="12">B</text>
           ` : ''}
 
           <!-- Cylinder -->
-          <circle cx="210" cy="210" r="90" fill="var(--svg-body)" stroke="var(--svg-stroke)" stroke-width="2.5"/>
-          <text x="210" y="215" fill="var(--text-main)" font-weight="700" text-anchor="middle">W = ${p.W} N</text>
+          <circle cx="215" cy="215" r="95" fill="var(--svg-body)" stroke="var(--svg-stroke)" stroke-width="2.5"/>
+          <line x1="135" y1="168" x2="295" y2="262" stroke="var(--text-muted)" stroke-dasharray="4,3" stroke-width="1.3"/>
+          <text x="122" y="168" fill="var(--text-main)" font-weight="700" font-size="12">D</text>
 
-          <!-- Weight Vector -->
-          <line x1="210" y1="210" x2="210" y2="310" stroke="var(--svg-load)" stroke-width="3" marker-end="url(#arrRed)"/>
+          <!-- Weight -->
+          <line x1="215" y1="215" x2="215" y2="302" stroke="var(--svg-load)" stroke-width="3" marker-end="url(#arrRed)"/>
+          <text x="215" y="324" fill="var(--svg-load)" font-weight="700" font-size="11.5" text-anchor="middle">W = ${p.W} N</text>
 
-          <!-- Pull Force P at Top -->
-          <line x1="210" y1="120" x2="310" y2="120" stroke="var(--svg-comp)" stroke-width="3.5" marker-end="url(#arrPurple)"/>
-          <text x="235" y="110" fill="var(--svg-comp)" font-weight="800" font-size="13">P = ${sol.Pmin.toFixed(1)} N →</text>
+          <!-- Minimum Force P perpendicular to BD at D -->
+          <line x1="135" y1="168" x2="178" y2="94" stroke="var(--svg-comp)" stroke-width="3.2" marker-end="url(#arrPurple)"/>
+          <text x="184" y="96" fill="var(--svg-comp)" font-weight="800" font-size="12">P = ${sol.Pmin.toFixed(1)} N (${sol.angPDeg.toFixed(0)}°)</text>
 
-          <!-- Reaction at Step Corner A -->
-          <line x1="260" y1="240" x2="225" y2="220" stroke="var(--svg-reaction)" stroke-width="3" marker-end="url(#arrGreen)"/>
-          <text x="270" y="235" fill="var(--svg-reaction)" font-weight="700" font-size="12">Reaction RA</text>
+          <!-- Reaction RB at corner B -->
+          <line x1="330" y1="315" x2="298" y2="265" stroke="var(--svg-reaction)" stroke-width="3" marker-end="url(#arrGreen)"/>
+          <text x="336" y="316" fill="var(--svg-reaction)" font-weight="700" font-size="11.5">RB = ${sol.RB.toFixed(1)} N</text>
         </svg>
       `;
     }
@@ -610,88 +626,106 @@ window.APM_PROBLEMS = [
   {
     id: 'q6',
     number: 6,
-    title: 'Two Pipes Supported by Tractor Forked Tines',
+    title: 'Two Smooth Pipes on Tractor Forked Tines',
     category: 'spheres',
     categoryLabel: 'Spheres & Cylinders',
     image: 'extracted_figures/fig_7_p2_Image29.jpg',
-    statement: 'Two smooth pipes, each having a mass of 300 kg, are supported by the forked tines of the tractor as shown in fig. Find reactions at contact points.',
+    statement: 'Two smooth pipes, each of mass 300 kg, are supported by the forked tines of a tractor as shown (right tine at 30°, tines at 90° to each other). Find the reactions at the contact points A, B, C and D. [Ans: RA = 2548.7 N, RB = 2548.7 N, RC = 2943 N, RD = 1471.5 N]',
     params: [
       { id: 'm', label: 'Mass of each pipe (m)', value: 300, min: 100, max: 800, step: 25, unit: 'kg' },
-      { id: 'tineAngle', label: 'Tine Inclination with Horizontal', value: 30, min: 15, max: 60, step: 5, unit: 'deg' }
+      { id: 'tineAngle', label: 'Right Tine Angle to Horizontal', value: 30, min: 15, max: 60, step: 5, unit: 'deg' }
     ],
     presets: [
-      { label: 'PDF Values', params: { m: 300, tineAngle: 30 } }
+      { label: 'PDF Values (30°)', params: { m: 300, tineAngle: 30 } },
+      { label: 'Symmetric Tines (45°)', params: { m: 300, tineAngle: 45 } }
     ],
     solve: function(p) {
       const W = p.m * 9.81;
-      const thetaRad = (p.tineAngle * Math.PI) / 180;
-      // Normal to tine = W * cos(theta) + interpipe forces
-      const Rbottom = 2 * W * Math.cos(thetaRad);
-      const Rcontact = W * Math.sin(thetaRad);
+      const thRad = (p.tineAngle * Math.PI) / 180;
+      const RD = W * Math.sin(thRad);
+      const RA = W * Math.cos(thRad);
+      const RB = W * Math.cos(thRad);
+      const RC = RD + W * Math.sin(thRad);
 
       return {
         valid: true,
         W,
-        Rbottom,
-        Rcontact,
+        RA,
+        RB,
+        RC,
+        RD,
         directAnswers: [
-          { label: 'Pipe Weight (W)', value: `${W.toFixed(1)} N` },
-          { label: 'Tine Reaction (Bottom Pipe)', value: `${Rbottom.toFixed(1)} N` },
-          { label: 'Inter-Pipe Contact Reaction', value: `${Rcontact.toFixed(1)} N` }
+          { label: 'Weight each (W)', value: `${W.toFixed(1)} N` },
+          { label: 'Pipe P – Right Tine (RA)', value: `${RA.toFixed(1)} N` },
+          { label: 'Pipe Q – Right Tine (RB)', value: `${RB.toFixed(1)} N` },
+          { label: 'Pipe Q – Left Tine (RC)', value: `${RC.toFixed(1)} N` },
+          { label: 'Between Pipes (RD)', value: `${RD.toFixed(1)} N` }
         ]
       };
     },
     getSteps: function(p, sol) {
+      const compAng = 90 - p.tineAngle;
       return [
         {
-          title: 'Weight of Each Pipe',
-          detail: `$W = m \\times 9.81 = ${p.m} \\times 9.81 = ${sol.W.toFixed(1)}\\text{ N}$.`,
-          formula: `W = ${sol.W.toFixed(1)}\\text{ N}`
+          title: 'Step 1 – Data and Geometry',
+          detail: `$W = ${p.m} \\times 9.81 = ${sol.W.toFixed(1)}\\text{ N}$ each. Contact points: A (P–right tine), B (Q–right tine), C (Q–left tine), D (between pipes).<br/>Both pipes lie on the ${p.tineAngle}° tine, and the left tine is at 90° to it (${compAng}° to horizontal).`,
+          formula: `R_A, R_B \\perp \\text{right tine}, \\quad R_C \\perp \\text{left tine}, \\quad R_D \\parallel \\text{right tine}`
         },
         {
-          title: 'Equilibrium along Tine Axis',
-          detail: `The upper pipe rests against the lower pipe under gravity component $W \\sin\\theta$:`,
-          formula: `R_{\\text{contact}} = W \\sin(${p.tineAngle}^\\circ) = ${sol.Rcontact.toFixed(1)}\\text{ N}`
+          title: 'Step 2 – Pipe P (W, RA, RD) – Lami’s Theorem',
+          detail: `Angles: $R_D$–$R_A = 90^\\circ$, $R_A$–$W = ${180 - p.tineAngle}^\\circ$, $W$–$R_D = ${90 + p.tineAngle}^\\circ$.`,
+          formula: `\\frac{${sol.W.toFixed(1)}}{\\sin(90^\\circ)} = \\frac{R_D}{\\sin(${180 - p.tineAngle}^\\circ)} = \\frac{R_A}{\\sin(${90 + p.tineAngle}^\\circ)} \\implies R_D = ${sol.RD.toFixed(1)}\\text{ N}, \\quad R_A = ${sol.RA.toFixed(1)}\\text{ N}`
         },
         {
-          title: 'Perpendicular Reaction on Forked Tine',
-          detail: `Summing forces perpendicular to the tine incline:`,
-          formula: `R_{\\text{tine}} = 2 W \\cos(${p.tineAngle}^\\circ) = ${sol.Rbottom.toFixed(1)}\\text{ N}`
+          title: 'Step 3 – Pipe Q (W, RB, RC, RD) – Axes Along & ⊥ Tine',
+          detail: `Resolving forces on lower pipe Q perpendicular and parallel to the ${p.tineAngle}° tine:`,
+          formula: `R_B = W\\cos(${p.tineAngle}^\\circ) = ${sol.RB.toFixed(1)}\\text{ N} \\quad | \\quad R_C = R_D + W\\sin(${p.tineAngle}^\\circ) = ${sol.RC.toFixed(1)}\\text{ N}`
         }
       ];
     },
-    getSuggestions: function(p) {
-      return [{ type: 'info', text: 'Smooth surfaces guarantee that contact forces act strictly normal to the contact surfaces.' }];
+    getSuggestions: function() {
+      return [{ type: 'info', text: 'Because both pipes are identical, RA = RB = W cos θ and RC = 2 W sin θ.' }];
     },
     renderFBD: function(p, sol, isIsolated) {
       return `
-        <svg width="100%" height="100%" viewBox="0 0 500 380">
+        <svg width="100%" height="100%" viewBox="0 0 520 380">
           <defs>
             <marker id="arrRed" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L0,5 L7,2.5 z" fill="var(--svg-load)"/></marker>
             <marker id="arrGreen" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L0,5 L7,2.5 z" fill="var(--svg-reaction)"/></marker>
+            <marker id="arrPurple" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L0,5 L7,2.5 z" fill="var(--svg-comp)"/></marker>
           </defs>
 
           ${!isIsolated ? `
-            <!-- Tractor Forked Tine -->
-            <line x1="80" y1="320" x2="420" y2="140" stroke="var(--border)" stroke-width="12"/>
-            <line x1="80" y1="320" x2="60" y2="240" stroke="var(--border)" stroke-width="12"/>
+            <line x1="150" y1="295" x2="410" y2="145" stroke="var(--border)" stroke-width="10" stroke-linecap="round"/>
+            <line x1="150" y1="295" x2="70" y2="155" stroke="var(--border)" stroke-width="10" stroke-linecap="round"/>
+            <text x="275" y="255" fill="var(--text-muted)" font-size="11.5">${p.tineAngle}°</text>
           ` : ''}
 
-          <!-- Lower Pipe -->
-          <circle cx="170" cy="235" r="55" fill="var(--svg-body)" stroke="var(--svg-stroke)" stroke-width="2"/>
-          <text x="170" y="240" fill="var(--text-main)" font-weight="700" text-anchor="middle">Pipe 1</text>
+          <!-- Pipe Q & P -->
+          <circle cx="176" cy="222" r="52" fill="var(--svg-body)" stroke="var(--svg-stroke)" stroke-width="2"/>
+          <text x="176" y="218" fill="var(--text-main)" font-weight="700" font-size="12" text-anchor="middle">Q</text>
 
-          <!-- Upper Pipe -->
-          <circle cx="270" cy="180" r="55" fill="var(--svg-body)" stroke="var(--svg-stroke)" stroke-width="2"/>
-          <text x="270" y="185" fill="var(--text-main)" font-weight="700" text-anchor="middle">Pipe 2</text>
+          <circle cx="266" cy="170" r="52" fill="var(--svg-body)" stroke="var(--svg-stroke)" stroke-width="2"/>
+          <text x="266" y="166" fill="var(--text-main)" font-weight="700" font-size="12" text-anchor="middle">P</text>
 
-          <!-- Gravity Vectors -->
-          <line x1="170" y1="235" x2="170" y2="310" stroke="var(--svg-load)" stroke-width="3" marker-end="url(#arrRed)"/>
-          <line x1="270" y1="180" x2="270" y2="255" stroke="var(--svg-load)" stroke-width="3" marker-end="url(#arrRed)"/>
+          <!-- Weights -->
+          <line x1="176" y1="222" x2="176" y2="298" stroke="var(--svg-load)" stroke-width="2.6" marker-end="url(#arrRed)"/>
+          <line x1="266" y1="170" x2="266" y2="246" stroke="var(--svg-load)" stroke-width="2.6" marker-end="url(#arrRed)"/>
+          <text x="276" y="242" fill="var(--svg-load)" font-weight="700" font-size="11">W=${sol.W.toFixed(0)} N</text>
 
-          <!-- Tine Reaction -->
-          <line x1="195" y1="280" x2="170" y2="235" stroke="var(--svg-reaction)" stroke-width="3" marker-end="url(#arrGreen)"/>
-          <text x="205" y="285" fill="var(--svg-reaction)" font-weight="700" font-size="12">R_tine</text>
+          <!-- Reactions -->
+          <line x1="296" y1="222" x2="274" y2="184" stroke="var(--svg-reaction)" stroke-width="2.8" marker-end="url(#arrGreen)"/>
+          <text x="304" y="226" fill="var(--svg-reaction)" font-weight="700" font-size="11">RA=${sol.RA.toFixed(1)} N</text>
+
+          <line x1="206" y1="274" x2="184" y2="236" stroke="var(--svg-reaction)" stroke-width="2.8" marker-end="url(#arrGreen)"/>
+          <text x="208" y="286" fill="var(--svg-reaction)" font-weight="700" font-size="11">RB=${sol.RB.toFixed(1)} N</text>
+
+          <line x1="120" y1="254" x2="158" y2="232" stroke="var(--svg-reaction)" stroke-width="2.8" marker-end="url(#arrGreen)"/>
+          <text x="112" y="266" fill="var(--svg-reaction)" font-weight="700" font-size="11" text-anchor="end">RC=${sol.RC.toFixed(0)} N</text>
+
+          <!-- RD between pipes -->
+          <line x1="205" y1="205" x2="237" y2="187" stroke="var(--svg-comp)" stroke-width="2.8" marker-end="url(#arrPurple)"/>
+          <text x="202" y="138" fill="var(--svg-comp)" font-weight="700" font-size="11" text-anchor="middle">RD=${sol.RD.toFixed(1)} N</text>
         </svg>
       `;
     }
@@ -704,79 +738,111 @@ window.APM_PROBLEMS = [
     category: 'cables',
     categoryLabel: 'Cables & Pulleys',
     image: 'extracted_figures/fig_8_p2_Image30.jpg',
-    statement: 'Determine the tension in the cable AC and AB needed to hold the 20kg ball at D in equilibrium. Take F = 300 N and d = 1 m.',
+    statement: 'Determine the tension in the cables AC and AB needed to hold the 20 kg ball at D in equilibrium. Take F = 300 N and d = 1 m. [Ans: TAC = 266.5 N, TAB = 98.6 N]',
     params: [
       { id: 'm', label: 'Ball Mass at D (m)', value: 20, min: 5, max: 60, step: 2, unit: 'kg' },
       { id: 'F', label: 'Applied Horizontal Force F', value: 300, min: 50, max: 600, step: 25, unit: 'N' },
-      { id: 'd', label: 'Distance d', value: 1.0, min: 0.5, max: 2.5, step: 0.1, unit: 'm' }
+      { id: 'd', label: 'Vertical Distance C above A (d)', value: 1.0, min: 0.4, max: 2.5, step: 0.1, unit: 'm' }
     ],
     presets: [
-      { label: 'PDF Values', params: { m: 20, F: 300, d: 1.0 } }
+      { label: 'PDF Values (F=300N, d=1m)', params: { m: 20, F: 300, d: 1.0 } },
+      { label: 'Larger d (1.5m)', params: { m: 20, F: 300, d: 1.5 } }
     ],
     solve: function(p) {
       const W = p.m * 9.81;
-      // Joint A equilibrium with cable AC and AB
-      const TAC = Math.sqrt(p.F * p.F + W * W);
-      const TAB = p.F;
+      // Wall is 2 m left of A; B is 1.5 m above C => (1.5 + d) above A
+      const alphaRad = Math.atan2(p.d, 2.0);
+      const betaRad = Math.atan2(1.5 + p.d, 2.0);
+      const alphaDeg = (alphaRad * 180) / Math.PI;
+      const betaDeg = (betaRad * 180) / Math.PI;
+
+      // System:
+      // cos(alpha)*TAC + cos(beta)*TAB = F
+      // sin(alpha)*TAC + sin(beta)*TAB = W
+      const det = Math.cos(alphaRad) * Math.sin(betaRad) - Math.sin(alphaRad) * Math.cos(betaRad);
+      const TAC = (p.F * Math.sin(betaRad) - W * Math.cos(betaRad)) / det;
+      const TAB = (W * Math.cos(alphaRad) - p.F * Math.sin(alphaRad)) / det;
+      const valid = TAC >= 0 && TAB >= 0;
 
       return {
-        valid: true,
+        valid,
+        msg: valid ? '' : 'One cable goes slack (negative tension) for these parameters; reduce F or adjust d.',
         W,
+        alphaDeg,
+        betaDeg,
         TAC,
         TAB,
         directAnswers: [
-          { label: 'Weight of Ball (W)', value: `${W.toFixed(1)} N` },
+          { label: 'Ball Weight (TAD = W)', value: `${W.toFixed(1)} N` },
           { label: 'Tension in Cable AC (TAC)', value: `${TAC.toFixed(1)} N` },
-          { label: 'Tension in Cable AB (TAB)', value: `${TAB.toFixed(1)} N` }
+          { label: 'Tension in Cable AB (TAB)', value: `${TAB.toFixed(1)} N` },
+          { label: 'Angles α / β', value: `${alphaDeg.toFixed(2)}° / ${betaDeg.toFixed(2)}°` }
         ]
       };
     },
     getSteps: function(p, sol) {
+      const aRad = (sol.alphaDeg * Math.PI) / 180;
+      const bRad = (sol.betaDeg * Math.PI) / 180;
       return [
         {
-          title: 'Weight of Suspended Ball at D',
-          detail: `$W_D = m \\times g = ${p.m} \\times 9.81 = ${sol.W.toFixed(1)}\\text{ N}$.`,
-          formula: `W_D = ${sol.W.toFixed(1)}\\text{ N}`
+          title: 'Step 1 – Data and Geometry',
+          detail: `Tension in cord $AD = W = ${p.m} \\times 9.81 = ${sol.W.toFixed(1)}\\text{ N}$.<br/>Cable AC: $\\tan\\alpha = ${p.d} / 2 \\implies \\alpha = ${sol.alphaDeg.toFixed(2)}^\\circ$. Cable AB: $\\tan\\beta = (1.5 + ${p.d}) / 2 \\implies \\beta = ${sol.betaDeg.toFixed(2)}^\\circ$.`,
+          formula: `\\alpha = ${sol.alphaDeg.toFixed(2)}^\\circ, \\quad \\beta = ${sol.betaDeg.toFixed(2)}^\\circ`
         },
         {
-          title: 'Horizontal Balance at Knot A',
-          detail: `Cable AB opposes applied force $F = ${p.F}\\text{ N}$:`,
-          formula: `T_{AB} = F = ${sol.TAB.toFixed(1)}\\text{ N}`
+          title: 'Step 2 – Equations of Equilibrium at Joint A',
+          detail: `Resolving forces horizontally and vertically at joint A:`,
+          formula: `${Math.cos(aRad).toFixed(4)}\\,T_{AC} + ${Math.cos(bRad).toFixed(4)}\\,T_{AB} = ${p.F} \\quad | \\quad ${Math.sin(aRad).toFixed(4)}\\,T_{AC} + ${Math.sin(bRad).toFixed(4)}\\,T_{AB} = ${sol.W.toFixed(1)}`
         },
         {
-          title: 'Resultant Tension in Cable AC',
-          detail: `Cable AC balances both horizontal and vertical components:`,
-          formula: `T_{AC} = \\sqrt{F^2 + W^2} = \\sqrt{${p.F}^2 + ${sol.W.toFixed(1)}^2} = ${sol.TAC.toFixed(1)}\\text{ N}`
+          title: 'Step 3 – Solving Simultaneous Equations',
+          detail: `Solving the two linear equations simultaneously:`,
+          formula: `T_{AB} = ${sol.TAB.toFixed(1)}\\text{ N}, \\quad T_{AC} = ${sol.TAC.toFixed(1)}\\text{ N}`
         }
       ];
     },
-    getSuggestions: function(p) {
-      return [{ type: 'info', text: 'Cables only support tension (pulling forces directed away from the isolated junction).' }];
+    getSuggestions: function() {
+      return [{ type: 'info', text: 'Joint A is in equilibrium under four concurrent forces: TAC, TAB, horizontal pull F, and downward weight W.' }];
     },
     renderFBD: function(p, sol, isIsolated) {
       return `
-        <svg width="100%" height="100%" viewBox="0 0 500 380">
+        <svg width="100%" height="100%" viewBox="0 0 520 380">
           <defs>
             <marker id="arrRed" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L0,5 L7,2.5 z" fill="var(--svg-load)"/></marker>
             <marker id="arrAmber" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L0,5 L7,2.5 z" fill="var(--svg-cable)"/></marker>
+            <marker id="arrPurple" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L0,5 L7,2.5 z" fill="var(--svg-comp)"/></marker>
           </defs>
 
-          <!-- Knot A -->
-          <circle cx="250" cy="180" r="6" fill="var(--text-main)"/>
-          <text x="260" y="175" fill="var(--text-main)" font-weight="700">Knot A</text>
+          ${!isIsolated ? `
+            <rect x="95" y="45" width="16" height="295" fill="var(--border)" rx="2"/>
+            <text x="118" y="68" fill="var(--text-main)" font-weight="700" font-size="12">B</text>
+            <text x="118" y="156" fill="var(--text-main)" font-weight="700" font-size="12">C</text>
+          ` : ''}
 
-          <!-- Cable AC -->
-          <line x1="250" y1="180" x2="140" y2="80" stroke="var(--svg-cable)" stroke-width="3" marker-end="url(#arrAmber)"/>
-          <text x="130" y="70" fill="var(--svg-cable)" font-weight="700" font-size="12">TAC = ${sol.TAC.toFixed(1)} N</text>
+          <!-- Joint A -->
+          <circle cx="290" cy="230" r="6" fill="var(--text-main)"/>
+          <text x="298" y="220" fill="var(--text-main)" font-weight="700" font-size="12">A</text>
+
+          <!-- Dashed horizontal at A -->
+          <line x1="170" y1="230" x2="290" y2="230" stroke="var(--text-muted)" stroke-dasharray="3,3" stroke-width="1"/>
 
           <!-- Cable AB -->
-          <line x1="250" y1="180" x2="380" y2="180" stroke="var(--svg-cable)" stroke-width="3" marker-end="url(#arrAmber)"/>
-          <text x="350" y="165" fill="var(--svg-cable)" font-weight="700" font-size="12">TAB = ${sol.TAB.toFixed(1)} N</text>
+          <line x1="290" y1="230" x2="111" y2="68" stroke="var(--svg-cable)" stroke-width="2.8" marker-end="url(#arrAmber)"/>
+          <text x="200" y="112" fill="var(--svg-cable)" font-weight="700" font-size="11.5">TAB = ${sol.TAB.toFixed(1)} N (β=${sol.betaDeg.toFixed(1)}°)</text>
 
-          <!-- Vertical Load W -->
-          <line x1="250" y1="180" x2="250" y2="280" stroke="var(--svg-load)" stroke-width="3" marker-end="url(#arrRed)"/>
-          <circle cx="250" cy="290" r="22" fill="var(--svg-body)" stroke="var(--svg-stroke)" stroke-width="2"/>
-          <text x="250" y="295" fill="var(--text-main)" font-size="11" text-anchor="middle">Ball D</text>
+          <!-- Cable AC -->
+          <line x1="290" y1="230" x2="111" y2="152" stroke="var(--svg-cable)" stroke-width="2.8" marker-end="url(#arrAmber)"/>
+          <text x="135" y="200" fill="var(--svg-cable)" font-weight="700" font-size="11.5">TAC = ${sol.TAC.toFixed(1)} N (α=${sol.alphaDeg.toFixed(1)}°)</text>
+
+          <!-- Force F -->
+          <line x1="290" y1="230" x2="415" y2="230" stroke="var(--svg-comp)" stroke-width="3" marker-end="url(#arrPurple)"/>
+          <text x="355" y="218" fill="var(--svg-comp)" font-weight="700" font-size="12">F = ${p.F} N</text>
+
+          <!-- Cord AD & Ball D -->
+          <line x1="290" y1="230" x2="290" y2="305" stroke="var(--svg-load)" stroke-width="3" marker-end="url(#arrRed)"/>
+          <circle cx="290" cy="328" r="20" fill="var(--svg-body)" stroke="var(--svg-stroke)" stroke-width="2"/>
+          <text x="290" y="332" fill="var(--text-main)" font-weight="700" font-size="11" text-anchor="middle">D</text>
+          <text x="302" y="286" fill="var(--svg-load)" font-weight="700" font-size="11.5">W = ${sol.W.toFixed(1)} N</text>
         </svg>
       `;
     }
@@ -789,82 +855,100 @@ window.APM_PROBLEMS = [
     category: 'cables',
     categoryLabel: 'Cables & Pulleys',
     image: 'extracted_figures/fig_9_p3_Image33.jpg',
-    statement: 'The motor at B winds up the cord attached to the 65 N crate with a constant speed as shown in Fig. Determine the force in cord CD supporting the pulley and the angle θ for equilibrium. Neglect the size of pulley at C.',
+    statement: 'The motor at B winds up the cord attached to the 65 N crate with a constant speed. Determine the force in cord CD supporting the pulley and the angle θ for equilibrium (cord CB slope 12:5). [Ans: TCD = 127.47 N, θ = 78.69°]',
     params: [
       { id: 'W', label: 'Crate Weight (W)', value: 65, min: 20, max: 200, step: 5, unit: 'N' },
-      { id: 'angMotor', label: 'Motor Cord Angle with Horizontal', value: 30, min: 10, max: 70, step: 5, unit: 'deg' }
+      { id: 'run', label: 'Cord CB Horizontal Slope (run)', value: 5, min: 1, max: 12, step: 1, unit: 'parts' },
+      { id: 'rise', label: 'Cord CB Vertical Slope (rise)', value: 12, min: 3, max: 15, step: 1, unit: 'parts' }
     ],
     presets: [
-      { label: 'PDF Values', params: { W: 65, angMotor: 30 } }
+      { label: 'PDF Values (12:5)', params: { W: 65, run: 5, rise: 12 } },
+      { label: '3:4:5 Slope', params: { W: 65, run: 3, rise: 4 } }
     ],
     solve: function(p) {
-      const T = p.W; // Continuous cord has constant tension T = W
-      const thetaM = (p.angMotor * Math.PI) / 180;
-      // Cord runs vertically down to crate, and at angle thetaM to motor
-      // Horizontal component = T * cos(thetaM)
-      // Vertical component = T + T * sin(thetaM)
-      const Fx = T * Math.cos(thetaM);
-      const Fy = T + T * Math.sin(thetaM);
-      const FCD = Math.sqrt(Fx * Fx + Fy * Fy);
-      const thetaEq = (Math.atan2(Fy, Fx) * 180) / Math.PI;
+      const T = p.W;
+      const hyp = Math.sqrt(p.run * p.run + p.rise * p.rise);
+      const sinAlpha = p.run / hyp;
+      const cosAlpha = p.rise / hyp;
+      const alphaDeg = (Math.atan2(p.run, p.rise) * 180) / Math.PI;
+
+      const Fx = T * sinAlpha;
+      const Fy = T + T * cosAlpha;
+      const TCD = Math.sqrt(Fx * Fx + Fy * Fy);
+      const thetaDeg = (Math.atan2(Fy, Fx) * 180) / Math.PI;
 
       return {
         valid: true,
         T,
-        FCD,
-        thetaEq,
+        hyp,
+        alphaDeg,
+        Fx,
+        Fy,
+        TCD,
+        thetaDeg,
         directAnswers: [
-          { label: 'Cord Tension (T)', value: `${T} N` },
-          { label: 'Force in Cord CD (FCD)', value: `${FCD.toFixed(2)} N` },
-          { label: 'Equilibrium Angle (θ)', value: `${thetaEq.toFixed(1)}°` }
+          { label: 'Cord Tension (TAC = TBC)', value: `${T.toFixed(1)} N` },
+          { label: 'Force in Cord CD (TCD)', value: `${TCD.toFixed(2)} N` },
+          { label: 'Angle θ (above horiz.)', value: `${thetaDeg.toFixed(2)}°` }
         ]
       };
     },
     getSteps: function(p, sol) {
       return [
         {
-          title: 'Constant Cord Tension Over Ideal Pulley',
-          detail: `Because the pulley at C is frictionless and cord winds at constant speed, cord tension throughout is equal to crate weight:`,
-          formula: `T = W = ${p.W}\\text{ N}`
+          title: 'Step 1 – Data and Geometry',
+          detail: `Constant speed ⇒ equilibrium, so $T_{AC} = T_{BC} = ${p.W}\\text{ N}$.<br/>Cord CB has slope ${p.rise} : ${p.run} (hypotenuse ${sol.hyp.toFixed(2)}), making $\\alpha = ${sol.alphaDeg.toFixed(2)}^\\circ$ with vertical.`,
+          formula: `\\sin\\alpha = \\frac{${p.run}}{${sol.hyp.toFixed(2)}}, \\quad \\cos\\alpha = \\frac{${p.rise}}{${sol.hyp.toFixed(2)}}`
         },
         {
-          title: 'Force Components at Pulley C',
-          detail: `The cord exerts two pulls of magnitude $T = ${p.W}\\text{ N}$ on pulley C: vertically downward ($T$) and toward motor B at angle ${p.angMotor}°:`,
-          formula: `\\sum F_x = ${p.W} \\cos(${p.angMotor}^\\circ) = ${(p.W * Math.cos((p.angMotor * Math.PI) / 180)).toFixed(1)}\\text{ N}, \\quad \\sum F_y = ${p.W} + ${p.W} \\sin(${p.angMotor}^\\circ)`
+          title: 'Step 2 – Equilibrium of Pulley C',
+          detail: `Applying $\\sum F_x = 0$ and $\\sum F_y = 0$ at pulley C:`,
+          formula: `T_{CD}\\cos\\theta = ${p.W}\\sin(${sol.alphaDeg.toFixed(2)}^\\circ) = ${sol.Fx.toFixed(2)} \\quad | \\quad T_{CD}\\sin\\theta = ${p.W} + ${p.W}\\cos(${sol.alphaDeg.toFixed(2)}^\\circ) = ${sol.Fy.toFixed(2)}`
         },
         {
-          title: 'Resultant Force in Supporting Cord CD',
-          detail: `To maintain equilibrium, supporting cord CD must exert an equal and opposite force:`,
-          formula: `F_{CD} = \\sqrt{F_x^2 + F_y^2} = ${sol.FCD.toFixed(2)}\\text{ N}`
+          title: 'Step 3 – Solving for θ and TCD',
+          detail: `Dividing $\\sum F_y$ by $\\sum F_x$ and taking resultant:`,
+          formula: `\\tan\\theta = \\frac{${sol.Fy.toFixed(2)}}{${sol.Fx.toFixed(2)}} \\implies \\theta = ${sol.thetaDeg.toFixed(2)}^\\circ, \\quad T_{CD} = \\sqrt{${sol.Fx.toFixed(2)}^2 + ${sol.Fy.toFixed(2)}^2} = ${sol.TCD.toFixed(2)}\\text{ N}`
         }
       ];
     },
-    getSuggestions: function(p) {
-      return [{ type: 'info', text: 'Pulley cords under uniform motion hold constant tension across all segments when frictionless.' }];
+    getSuggestions: function() {
+      return [{ type: 'info', text: 'A frictionless pulley under constant-speed motion keeps tension identical on both sides of the cord.' }];
     },
     renderFBD: function(p, sol, isIsolated) {
       return `
-        <svg width="100%" height="100%" viewBox="0 0 500 380">
+        <svg width="100%" height="100%" viewBox="0 0 520 380">
           <defs>
             <marker id="arrAmber" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L0,5 L7,2.5 z" fill="var(--svg-cable)"/></marker>
+            <marker id="arrRed" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L0,5 L7,2.5 z" fill="var(--svg-load)"/></marker>
           </defs>
 
+          ${!isIsolated ? `
+            <line x1="240" y1="45" x2="340" y2="45" stroke="var(--text-muted)" stroke-width="3"/>
+            <text x="290" y="36" fill="var(--text-main)" font-weight="700" font-size="12">D</text>
+          ` : ''}
+
           <!-- Pulley C -->
-          <circle cx="250" cy="140" r="18" fill="var(--svg-body)" stroke="var(--svg-stroke)" stroke-width="2.5"/>
-          <text x="250" y="145" fill="var(--text-main)" font-weight="700" font-size="11" text-anchor="middle">C</text>
+          <circle cx="255" cy="145" r="10" fill="var(--svg-body)" stroke="var(--svg-stroke)" stroke-width="2.5"/>
+          <text x="234" y="142" fill="var(--text-main)" font-weight="700" font-size="12">C</text>
+          <line x1="255" y1="145" x2="345" y2="145" stroke="var(--text-muted)" stroke-dasharray="3,3" stroke-width="1"/>
 
-          <!-- Cord CD to ceiling -->
-          <line x1="250" y1="140" x2="160" y2="40" stroke="var(--svg-cable)" stroke-width="3.5" marker-end="url(#arrAmber)"/>
-          <text x="135" y="60" fill="var(--svg-cable)" font-weight="800" font-size="12">FCD = ${sol.FCD.toFixed(1)} N</text>
+          <!-- Supporting Cord CD -->
+          <line x1="255" y1="145" x2="282" y2="45" stroke="var(--svg-cable)" stroke-width="3.2" marker-end="url(#arrAmber)"/>
+          <text x="292" y="88" fill="var(--svg-cable)" font-weight="800" font-size="12">TCD = ${sol.TCD.toFixed(2)} N</text>
+          <text x="285" y="132" fill="var(--text-muted)" font-size="11">θ=${sol.thetaDeg.toFixed(1)}°</text>
 
-          <!-- Cord to Crate -->
-          <line x1="232" y1="140" x2="232" y2="280" stroke="var(--svg-cable)" stroke-width="2.5"/>
-          <rect x="205" y="280" width="54" height="44" fill="var(--svg-body)" stroke="var(--svg-stroke)" stroke-width="2"/>
-          <text x="232" y="307" fill="var(--text-main)" font-weight="700" font-size="11" text-anchor="middle">${p.W} N</text>
+          <!-- Vertical Cord to Crate -->
+          <line x1="255" y1="145" x2="255" y2="275" stroke="var(--svg-load)" stroke-width="2.8" marker-end="url(#arrRed)"/>
+          <rect x="232" y="278" width="46" height="38" fill="var(--svg-body)" stroke="var(--svg-stroke)" stroke-width="2"/>
+          <text x="255" y="301" fill="var(--text-main)" font-weight="700" font-size="11" text-anchor="middle">${p.W} N</text>
+          <text x="266" y="232" fill="var(--svg-load)" font-weight="700" font-size="11">TAC=${p.W} N</text>
 
-          <!-- Cord to Motor -->
-          <line x1="268" y1="140" x2="410" y2="210" stroke="var(--svg-cable)" stroke-width="2.5"/>
-          <text x="350" y="180" fill="var(--text-muted)" font-size="12">To Motor B</text>
+          <!-- Cord CB to Motor -->
+          <line x1="255" y1="145" x2="188" y2="305" stroke="var(--svg-cable)" stroke-width="2.8" marker-end="url(#arrAmber)"/>
+          <circle cx="182" cy="318" r="14" fill="var(--svg-body)" stroke="var(--svg-stroke)" stroke-width="2"/>
+          <text x="182" y="346" fill="var(--text-muted)" font-size="11" text-anchor="middle">B (motor)</text>
+          <text x="135" y="248" fill="var(--svg-cable)" font-weight="700" font-size="11">TBC=${p.W} N</text>
         </svg>
       `;
     }
@@ -873,79 +957,111 @@ window.APM_PROBLEMS = [
   {
     id: 'q9',
     number: 9,
-    title: 'Force P to Pull 80kg Roller Over Step',
+    title: 'Force P to Pull 80 kg Roller Over Step',
     category: 'rollers',
     categoryLabel: 'Rollers & Steps',
     image: 'extracted_figures/fig_10_p3_Image34.jpg',
-    statement: 'Determine the force P needed to pull the 80kg roller over the smooth step as shown in fig.',
+    statement: 'Determine the force P needed to pull the 80 kg roller (diameter 600 mm, step 60 mm, P at 45°) over the smooth step as shown. [Ans: P = 475.7 N, RB = 560.6 N]',
     params: [
       { id: 'm', label: 'Roller Mass (m)', value: 80, min: 20, max: 200, step: 5, unit: 'kg' },
-      { id: 'R', label: 'Roller Radius (r)', value: 400, min: 150, max: 600, step: 10, unit: 'mm' },
-      { id: 'h', label: 'Step Height (h)', value: 120, min: 20, max: 300, step: 5, unit: 'mm' },
-      { id: 'pullAngle', label: 'Pull Angle with Horizontal', value: 30, min: 0, max: 60, step: 5, unit: 'deg' }
+      { id: 'R', label: 'Roller Radius (R)', value: 300, min: 150, max: 600, step: 10, unit: 'mm' },
+      { id: 'h', label: 'Step Height (h)', value: 60, min: 20, max: 250, step: 5, unit: 'mm' },
+      { id: 'pullAngle', label: 'Pull Angle with Horizontal', value: 45, min: 10, max: 80, step: 5, unit: 'deg' }
     ],
     presets: [
-      { label: 'PDF Values', params: { m: 80, R: 400, h: 120, pullAngle: 30 } }
+      { label: 'PDF Values (45°)', params: { m: 80, R: 300, h: 60, pullAngle: 45 } },
+      { label: 'Horizontal Pull (0°)', params: { m: 80, R: 300, h: 60, pullAngle: 0 } }
     ],
     solve: function(p) {
       const W = p.m * 9.81;
-      const dHoriz = Math.sqrt(2 * p.R * p.h - p.h * p.h);
-      const thetaRad = (p.pullAngle * Math.PI) / 180;
-      // Moment equilibrium about step corner
-      const armP = p.R * Math.cos(thetaRad) + (p.R - p.h) * Math.sin(thetaRad);
-      const P = (W * dHoriz) / Math.max(10, armP);
+      if (p.h >= p.R) {
+        return { valid: false, msg: 'Step height must be less than roller radius R.', W, P: 0, RB: 0, directAnswers: [] };
+      }
+      const yVert = p.R - p.h;
+      const dHoriz = Math.sqrt(p.R * p.R - yVert * yVert);
+      const sinAlpha = dHoriz / p.R;
+      const cosAlpha = yVert / p.R;
+      const alphaDeg = (Math.atan2(dHoriz, yVert) * 180) / Math.PI;
+      const thRad = (p.pullAngle * Math.PI) / 180;
+
+      // Concurrent equilibrium at O:
+      // P cos(th) = RB sin(alpha)  => RB = P cos(th) / sin(alpha)
+      // P sin(th) + RB cos(alpha) = W
+      // P [sin(th) + cos(th) * cos(alpha) / sin(alpha)] = W
+      const P = W / (Math.sin(thRad) + Math.cos(thRad) * (cosAlpha / sinAlpha));
+      const RB = (P * Math.cos(thRad)) / sinAlpha;
 
       return {
         valid: true,
         W,
+        yVert,
         dHoriz,
+        alphaDeg,
         P,
+        RB,
         directAnswers: [
           { label: 'Roller Weight (W)', value: `${W.toFixed(1)} N` },
-          { label: 'Horizontal Moment Arm', value: `${dHoriz.toFixed(1)} mm` },
-          { label: 'Required Pull Force (P)', value: `${P.toFixed(1)} N` }
+          { label: 'Required Pull Force (P)', value: `${P.toFixed(1)} N` },
+          { label: 'Step Reaction (RB)', value: `${RB.toFixed(1)} N` },
+          { label: 'Angle α of RB', value: `${alphaDeg.toFixed(2)}°` }
         ]
       };
     },
     getSteps: function(p, sol) {
       return [
         {
-          title: 'Roller Weight Calculation',
-          detail: `$W = m \\times g = ${p.m} \\times 9.81 = ${sol.W.toFixed(1)}\\text{ N}$.`,
-          formula: `W = ${sol.W.toFixed(1)}\\text{ N}`
+          title: 'Step 1 – Geometry',
+          detail: `$W = ${p.m} \\times 9.81 = ${sol.W.toFixed(1)}\\text{ N}$. Height of O above B $= ${p.R} - ${p.h} = ${sol.yVert}\\text{ mm}$. Horizontal distance $= \\sqrt{${p.R}^2 - ${sol.yVert}^2} = ${sol.dHoriz.toFixed(0)}\\text{ mm}$.`,
+          formula: `\\sin\\alpha = \\frac{${sol.dHoriz.toFixed(0)}}{${p.R}}, \\quad \\cos\\alpha = \\frac{${sol.yVert}}{${p.R}} \\implies \\alpha = ${sol.alphaDeg.toFixed(2)}^\\circ`
         },
         {
-          title: 'Critical Pivot at Step Corner',
-          detail: `At the verge of tipping, the roller lifts off the flat surface ($N_{\\text{floor}} = 0$). Taking $\\sum M_{\\text{step}} = 0$:`,
-          formula: `P = \\frac{W \\times d}{\\text{arm}} = \\frac{${sol.W.toFixed(1)} \\times ${sol.dHoriz.toFixed(1)}}{\\text{arm}} = ${sol.P.toFixed(1)}\\text{ N}`
+          title: 'Step 2 – Equilibrium of the Roller (Concurrent Forces at O)',
+          detail: `At impending motion, floor reaction $= 0$. Applying $\\sum F_x = 0$ and $\\sum F_y = 0$:`,
+          formula: `P\\cos(${p.pullAngle}^\\circ) - R_B\\sin(${sol.alphaDeg.toFixed(2)}^\\circ) = 0 \\quad | \\quad P\\sin(${p.pullAngle}^\\circ) + R_B\\cos(${sol.alphaDeg.toFixed(2)}^\\circ) = ${sol.W.toFixed(1)}`
+        },
+        {
+          title: 'Step 3 – Solving for RB and P',
+          detail: `Substituting $P$ in terms of $R_B$ gives:`,
+          formula: `R_B = ${sol.RB.toFixed(1)}\\text{ N}, \\quad P = ${sol.P.toFixed(1)}\\text{ N}`
         }
       ];
     },
-    getSuggestions: function(p) {
-      return [{ type: 'info', text: 'Pulling at an angle that maximizes the perpendicular lever arm minimizes the required effort P.' }];
+    getSuggestions: function() {
+      return [{ type: 'info', text: 'At the instant of climbing, floor contact is lost (N = 0), leaving three concurrent forces at centre O: W, P, and RB.' }];
     },
     renderFBD: function(p, sol, isIsolated) {
       return `
-        <svg width="100%" height="100%" viewBox="0 0 500 380">
+        <svg width="100%" height="100%" viewBox="0 0 520 380">
           <defs>
             <marker id="arrRed" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L0,5 L7,2.5 z" fill="var(--svg-load)"/></marker>
             <marker id="arrPurple" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L0,5 L7,2.5 z" fill="var(--svg-comp)"/></marker>
+            <marker id="arrGreen" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L0,5 L7,2.5 z" fill="var(--svg-reaction)"/></marker>
           </defs>
 
           ${!isIsolated ? `
-            <path d="M 60,310 L 250,310 L 250,230 L 440,230" fill="none" stroke="var(--border)" stroke-width="6"/>
+            <path d="M 60,310 L 275,310 L 275,270 L 450,270" fill="none" stroke="var(--border)" stroke-width="6"/>
+            <text x="284" y="262" fill="var(--text-main)" font-weight="700" font-size="12">B</text>
           ` : ''}
 
           <!-- Roller -->
-          <circle cx="190" cy="205" r="85" fill="var(--svg-body)" stroke="var(--svg-stroke)" stroke-width="2.5"/>
-          <text x="190" y="210" fill="var(--text-main)" font-weight="700" text-anchor="middle">${p.m} kg</text>
+          <circle cx="210" cy="205" r="95" fill="var(--svg-body)" stroke="var(--svg-stroke)" stroke-width="2.5"/>
+          <circle cx="210" cy="205" r="4" fill="var(--text-main)"/>
+          <text x="194" y="196" fill="var(--text-main)" font-weight="700" font-size="12">O</text>
 
-          <!-- Gravity -->
-          <line x1="190" y1="205" x2="190" y2="300" stroke="var(--svg-load)" stroke-width="3" marker-end="url(#arrRed)"/>
+          <!-- Dashed horizontal at O -->
+          <line x1="210" y1="205" x2="315" y2="205" stroke="var(--text-muted)" stroke-dasharray="3,3" stroke-width="1"/>
+
+          <!-- Weight -->
+          <line x1="210" y1="205" x2="210" y2="300" stroke="var(--svg-load)" stroke-width="3" marker-end="url(#arrRed)"/>
+          <text x="200" y="294" fill="var(--svg-load)" font-weight="700" font-size="11.5" text-anchor="end">W = ${sol.W.toFixed(1)} N</text>
 
           <!-- Pull Force P -->
-          <line x1="190" y1="205" x2="310" y2="135" stroke="var(--svg-comp)" stroke-width="3.5" marker-end="url(#arrPurple)"/>
-          <text x="260" y="145" fill="var(--svg-comp)" font-weight="800" font-size="13">P = ${sol.P.toFixed(1)} N</text>
+          <line x1="210" y1="205" x2="310" y2="105" stroke="var(--svg-comp)" stroke-width="3.2" marker-end="url(#arrPurple)"/>
+          <text x="315" y="102" fill="var(--svg-comp)" font-weight="800" font-size="12">P = ${sol.P.toFixed(1)} N (${p.pullAngle}°)</text>
+
+          <!-- Step Reaction RB along BO -->
+          <line x1="275" y1="270" x2="220" y2="215" stroke="var(--svg-reaction)" stroke-width="3" marker-end="url(#arrGreen)"/>
+          <text x="285" y="295" fill="var(--svg-reaction)" font-weight="700" font-size="11.5">RB = ${sol.RB.toFixed(1)} N (α=${sol.alphaDeg.toFixed(1)}°)</text>
         </svg>
       `;
     }
@@ -958,92 +1074,108 @@ window.APM_PROBLEMS = [
     category: 'booms',
     categoryLabel: 'Booms, Beams & Platforms',
     image: 'extracted_figures/fig_11_p3_Image35.jpg',
-    statement: 'The boom supports two vertical loads. Compute the horizontal and vertical components of force at the pin A and forces in cable CB. Refer Fig.',
+    statement: 'The boom AC (4 m long, inclined at 45°) supports two vertical loads F1 = 1200 N at C and F2 = 700 N at midpoint D. Cable CB has slope 3:4:5. Compute Ax, Ay at pin A and tension TCB. [Ans: TCB = 1107.1 N, Ax = 664.3 N (←), Ay = 1014.3 N (↑)]',
     params: [
-      { id: 'P1', label: 'Vertical Load P1', value: 800, min: 200, max: 2000, step: 50, unit: 'N' },
-      { id: 'P2', label: 'Vertical Load P2', value: 350, min: 100, max: 1500, step: 25, unit: 'N' },
-      { id: 'cableAngle', label: 'Cable Angle with Boom', value: 35, min: 15, max: 65, step: 5, unit: 'deg' }
+      { id: 'F1', label: 'Load at Tip C (F1)', value: 1200, min: 200, max: 2500, step: 50, unit: 'N' },
+      { id: 'F2', label: 'Load at Midpoint D (F2)', value: 700, min: 100, max: 2000, step: 50, unit: 'N' },
+      { id: 'boomAngle', label: 'Boom Angle to Horizontal', value: 45, min: 20, max: 70, step: 5, unit: 'deg' }
     ],
     presets: [
-      { label: 'PDF Values', params: { P1: 800, P2: 350, cableAngle: 35 } }
+      { label: 'PDF Values', params: { F1: 1200, F2: 700, boomAngle: 45 } }
     ],
     solve: function(p) {
-      const angRad = (p.cableAngle * Math.PI) / 180;
-      // Moment about pin A: T * sin(ang) * L = P1 * x1 + P2 * x2
-      const TCB = (p.P1 * 0.5 + p.P2 * 1.0) / Math.sin(angRad);
-      const Ax = TCB * Math.cos(angRad);
-      const Ay = p.P1 + p.P2 - TCB * Math.sin(angRad);
+      const L = 4.0;
+      const thRad = (p.boomAngle * Math.PI) / 180;
+      const xC = L * Math.cos(thRad);
+      const yC = L * Math.sin(thRad);
+      const xD = (L / 2) * Math.cos(thRad);
+      // Cable CB slope 3:4:5 => Tx = 0.6 T (→), Ty = 0.8 T (↑)
+      const TCB = (p.F1 * xC + p.F2 * xD) / (0.8 * xC + 0.6 * yC);
+      const Tx = 0.6 * TCB;
+      const Ty = 0.8 * TCB;
+      const Ax = Tx; // pointing left (←)
+      const Ay = p.F1 + p.F2 - Ty; // pointing up (↑)
+      const RA = Math.sqrt(Ax * Ax + Ay * Ay);
 
       return {
         valid: true,
+        xC,
+        yC,
+        xD,
         TCB,
+        Tx,
+        Ty,
         Ax,
         Ay,
+        RA,
         directAnswers: [
           { label: 'Cable Tension (TCB)', value: `${TCB.toFixed(1)} N` },
-          { label: 'Pin Horizontal Component (Ax)', value: `${Ax.toFixed(1)} N` },
-          { label: 'Pin Vertical Component (Ay)', value: `${Ay.toFixed(1)} N` }
+          { label: 'Pin Horizontal (Ax)', value: `${Ax.toFixed(1)} N ←` },
+          { label: 'Pin Vertical (Ay)', value: `${Ay.toFixed(1)} N ↑` },
+          { label: 'Resultant at A (RA)', value: `${RA.toFixed(1)} N` }
         ]
       };
     },
     getSteps: function(p, sol) {
       return [
         {
-          title: 'Moment Equilibrium About Pin A (∑ MA = 0)',
-          detail: `Taking moments about pin support A eliminates unknown reaction components $A_x$ and $A_y$:`,
-          formula: `T_{CB} \\sin(${p.cableAngle}^\\circ) \\times L = P_1 \\times d_1 + P_2 \\times d_2 \\implies T_{CB} = ${sol.TCB.toFixed(1)}\\text{ N}`
+          title: 'Step 1 – Geometry & Cable Components',
+          detail: `Boom $AC = 4\\text{ m}$ ($AD = DC = 2\\text{ m}$) at $${p.boomAngle}^\\circ$. $x_C = ${sol.xC.toFixed(3)}\\text{ m}$, $y_C = ${sol.yC.toFixed(3)}\\text{ m}$, $x_D = ${sol.xD.toFixed(3)}\\text{ m}$.<br/>Cable CB slope $3:4:5 \\implies T_x = 0.6\\,T$ (→), $T_y = 0.8\\,T$ (↑).`,
+          formula: `x_C = ${sol.xC.toFixed(3)}\\text{ m}, \\quad y_C = ${sol.yC.toFixed(3)}\\text{ m}`
         },
         {
-          title: 'Horizontal Equilibrium (∑ Fx = 0)',
-          detail: `Pin reaction $A_x$ balances cable horizontal component:`,
-          formula: `A_x = T_{CB} \\cos(${p.cableAngle}^\\circ) = ${sol.Ax.toFixed(1)}\\text{ N}`
+          title: 'Step 2 – Moment Equilibrium about Pin A (∑ MA = 0)',
+          detail: `Taking anticlockwise moments positive about pin A:`,
+          formula: `${p.F1}(${sol.xC.toFixed(3)}) + ${p.F2}(${sol.xD.toFixed(3)}) - 0.8\\,T(${sol.xC.toFixed(3)}) - 0.6\\,T(${sol.yC.toFixed(3)}) = 0 \\implies T_{CB} = ${sol.TCB.toFixed(1)}\\text{ N}`
         },
         {
-          title: 'Vertical Equilibrium (∑ Fy = 0)',
-          detail: `Summing vertical forces:`,
-          formula: `A_y = P_1 + P_2 - T_{CB} \\sin(${p.cableAngle}^\\circ) = ${sol.Ay.toFixed(1)}\\text{ N}`
+          title: 'Step 3 – Pin Reactions at A (∑ Fx = 0, ∑ Fy = 0)',
+          detail: `Solving horizontal and vertical force equilibrium:`,
+          formula: `A_x = 0.6\\,T_{CB} = ${sol.Ax.toFixed(1)}\\text{ N (←)} \\quad | \\quad A_y = ${p.F1} + ${p.F2} - 0.8\\,T_{CB} = ${sol.Ay.toFixed(1)}\\text{ N (↑)}`
         }
       ];
     },
-    getSuggestions: function(p) {
-      return [{ type: 'info', text: 'A pinned support produces two independent orthogonal reactions (Ax, Ay) that resist translation in any 2D direction.' }];
+    getSuggestions: function() {
+      return [{ type: 'info', text: 'Notice that cable CB pulls C towards the right-hand wall, so Ax acts leftward (←) to balance it.' }];
     },
     renderFBD: function(p, sol, isIsolated) {
       return `
-        <svg width="100%" height="100%" viewBox="0 0 500 380">
+        <svg width="100%" height="100%" viewBox="0 0 520 380">
           <defs>
             <marker id="arrRed" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L0,5 L7,2.5 z" fill="var(--svg-load)"/></marker>
             <marker id="arrGreen" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L0,5 L7,2.5 z" fill="var(--svg-reaction)"/></marker>
             <marker id="arrAmber" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L0,5 L7,2.5 z" fill="var(--svg-cable)"/></marker>
           </defs>
 
-          <!-- Wall Support -->
-          <rect x="70" y="40" width="16" height="300" fill="var(--border)"/>
+          ${!isIsolated ? `
+            <rect x="415" y="40" width="18" height="305" fill="var(--border)" rx="2"/>
+            <text x="404" y="64" fill="var(--text-main)" font-weight="700" font-size="12">B</text>
+          ` : ''}
 
-          <!-- Boom AB -->
-          <line x1="86" y1="260" x2="420" y2="180" stroke="var(--accent)" stroke-width="7"/>
-
-          <!-- Pin A -->
-          <circle cx="86" cy="260" r="8" fill="var(--text-main)"/>
-          <text x="60" y="270" fill="var(--text-main)" font-weight="700">Pin A</text>
-
-          <!-- Pin Reactions -->
-          <line x1="86" y1="260" x2="140" y2="260" stroke="var(--svg-reaction)" stroke-width="3" marker-end="url(#arrGreen)"/>
-          <text x="145" y="265" fill="var(--svg-reaction)" font-weight="700" font-size="11">Ax = ${sol.Ax.toFixed(0)} N</text>
-
-          <line x1="86" y1="260" x2="86" y2="200" stroke="var(--svg-reaction)" stroke-width="3" marker-end="url(#arrGreen)"/>
-          <text x="94" y="210" fill="var(--svg-reaction)" font-weight="700" font-size="11">Ay = ${sol.Ay.toFixed(0)} N</text>
+          <!-- Boom AC (from bottom-right A to top-left C) -->
+          <line x1="415" y1="305" x2="180" y2="170" stroke="var(--accent)" stroke-width="7" stroke-linecap="round"/>
+          <circle cx="415" cy="305" r="7" fill="var(--text-main)"/>
+          <text x="402" y="325" fill="var(--text-main)" font-weight="700" font-size="12">A</text>
+          <text x="166" y="168" fill="var(--text-main)" font-weight="700" font-size="12">C</text>
+          <text x="296" y="226" fill="var(--text-main)" font-weight="700" font-size="11">D</text>
 
           <!-- Cable CB -->
-          <line x1="420" y1="180" x2="86" y2="60" stroke="var(--svg-cable)" stroke-width="3" marker-end="url(#arrAmber)"/>
-          <text x="240" y="110" fill="var(--svg-cable)" font-weight="700" font-size="12">TCB = ${sol.TCB.toFixed(1)} N</text>
+          <line x1="180" y1="170" x2="415" y2="62" stroke="var(--svg-cable)" stroke-width="3" marker-end="url(#arrAmber)"/>
+          <text x="285" y="96" fill="var(--svg-cable)" font-weight="700" font-size="12">TCB = ${sol.TCB.toFixed(1)} N</text>
 
           <!-- Applied Loads -->
-          <line x1="250" y1="220" x2="250" y2="300" stroke="var(--svg-load)" stroke-width="3" marker-end="url(#arrRed)"/>
-          <text x="255" y="290" fill="var(--svg-load)" font-weight="700" font-size="11">P1 = ${p.P1} N</text>
+          <line x1="180" y1="170" x2="180" y2="275" stroke="var(--svg-load)" stroke-width="3" marker-end="url(#arrRed)"/>
+          <text x="172" y="268" fill="var(--svg-load)" font-weight="700" font-size="11.5" text-anchor="end">F1=${p.F1} N</text>
 
-          <line x1="420" y1="180" x2="420" y2="270" stroke="var(--svg-load)" stroke-width="3" marker-end="url(#arrRed)"/>
-          <text x="425" y="260" fill="var(--svg-load)" font-weight="700" font-size="11">P2 = ${p.P2} N</text>
+          <line x1="298" y1="238" x2="298" y2="320" stroke="var(--svg-load)" stroke-width="3" marker-end="url(#arrRed)"/>
+          <text x="290" y="315" fill="var(--svg-load)" font-weight="700" font-size="11.5" text-anchor="end">F2=${p.F2} N</text>
+
+          <!-- Pin Reactions at A -->
+          <line x1="415" y1="305" x2="345" y2="305" stroke="var(--svg-reaction)" stroke-width="3" marker-end="url(#arrGreen)"/>
+          <text x="345" y="324" fill="var(--svg-reaction)" font-weight="700" font-size="11">Ax=${sol.Ax.toFixed(1)} N ←</text>
+
+          <line x1="415" y1="305" x2="415" y2="235" stroke="var(--svg-reaction)" stroke-width="3" marker-end="url(#arrGreen)"/>
+          <text x="424" y="250" fill="var(--svg-reaction)" font-weight="700" font-size="11">Ay=${sol.Ay.toFixed(1)} N ↑</text>
         </svg>
       `;
     }
@@ -1052,102 +1184,106 @@ window.APM_PROBLEMS = [
   {
     id: 'q11',
     number: 11,
-    title: '10m Boom with Horizontal Cable Supporting 600kg',
+    title: '10 m Boom with Horizontal Cable Supporting 600 kg',
     category: 'booms',
     categoryLabel: 'Booms, Beams & Platforms',
     image: 'extracted_figures/fig_12_p3_Image36.jpg',
-    statement: 'A 10 m Boom supports mass (M) of 600kg as shown in Fig. The cable BC is horizontal and 5m long. Determine support reaction at A and force in cable BC.',
+    statement: 'A 10 m boom supports a mass M of 600 kg as shown. The cable BC is horizontal and 5 m long. Determine the support reaction at A and the force in cable BC. [Ans: TBC = 3398.3 N, Ax = 3398.3 N (→), Ay = 5886 N (↑), RA = 6796.6 N]',
     params: [
       { id: 'M', label: 'Suspended Mass (M)', value: 600, min: 100, max: 2000, step: 50, unit: 'kg' },
-      { id: 'L', label: 'Boom Length (L)', value: 10, min: 4, max: 20, step: 1, unit: 'm' },
-      { id: 'cableLen', label: 'Horizontal Cable Length', value: 5, min: 2, max: 10, step: 0.5, unit: 'm' }
+      { id: 'L', label: 'Boom Length (L)', value: 10, min: 6, max: 20, step: 1, unit: 'm' },
+      { id: 'cableLen', label: 'Horizontal Cable Length (BC)', value: 5, min: 2, max: 9, step: 0.5, unit: 'm' }
     ],
     presets: [
       { label: 'PDF Values', params: { M: 600, L: 10, cableLen: 5 } }
     ],
     solve: function(p) {
       const W = p.M * 9.81;
-      // Incline angle theta: cos(theta) = 5 / 10 = 0.5 => theta = 60 deg
-      const cosTh = Math.min(0.9, p.cableLen / p.L);
-      const thetaRad = Math.acos(cosTh);
+      const sinTh = Math.min(0.95, p.cableLen / p.L);
+      const thetaRad = Math.asin(sinTh); // angle with vertical wall
       const thetaDeg = (thetaRad * 180) / Math.PI;
-
-      // Taking moments about pin A: T_BC * L * sin(theta) = W * L * cos(theta)
-      // T_BC = W / tan(theta)
-      const TBC = W / Math.tan(thetaRad);
+      const height = p.L * Math.cos(thetaRad);
+      const TBC = (W * p.cableLen) / height;
       const Ax = TBC;
       const Ay = W;
       const RA = Math.sqrt(Ax * Ax + Ay * Ay);
+      const phiDeg = 90 - thetaDeg;
 
       return {
         valid: true,
         W,
         thetaDeg,
+        phiDeg,
+        height,
         TBC,
         Ax,
         Ay,
         RA,
         directAnswers: [
-          { label: 'Suspended Weight (W)', value: `${W.toFixed(1)} N` },
-          { label: 'Force in Cable BC (TBC)', value: `${TBC.toFixed(1)} N` },
-          { label: 'Pin Reaction Magnitude (RA)', value: `${RA.toFixed(1)} N` },
-          { label: 'Pin Horizontal Component (Ax)', value: `${Ax.toFixed(1)} N` }
+          { label: 'Suspended Weight (W)', value: `${W.toFixed(0)} N` },
+          { label: 'Cable Force (TBC)', value: `${TBC.toFixed(1)} N` },
+          { label: 'Pin Horizontal (Ax)', value: `${Ax.toFixed(1)} N →` },
+          { label: 'Pin Vertical (Ay)', value: `${Ay.toFixed(0)} N ↑` },
+          { label: 'Resultant at A (RA)', value: `${RA.toFixed(1)} N` }
         ]
       };
     },
     getSteps: function(p, sol) {
       return [
         {
-          title: 'Weight of Suspended Load',
-          detail: `$W = M \\times g = ${p.M} \\times 9.81 = ${sol.W.toFixed(1)}\\text{ N}$.`,
-          formula: `W = ${sol.W.toFixed(1)}\\text{ N}`
+          title: 'Step 1 – Geometry & Weight',
+          detail: `$W = ${p.M} \\times 9.81 = ${sol.W.toFixed(0)}\\text{ N}$.<br/>Angle between boom and vertical wall: $\\sin\\theta = ${p.cableLen}/${p.L} \\implies \\theta = ${sol.thetaDeg.toFixed(1)}^\\circ$. Height $AB = ${p.L}\\cos(${sol.thetaDeg.toFixed(1)}^\\circ) = ${sol.height.toFixed(3)}\\text{ m}$.`,
+          formula: `\\theta = ${sol.thetaDeg.toFixed(1)}^\\circ, \\quad h = ${sol.height.toFixed(3)}\\text{ m}`
         },
         {
-          title: 'Boom Geometry & Angle with Horizontal',
-          detail: `$\\cos\\theta = \\frac{\\text{cable}}{\\text{boom}} = \\frac{${p.cableLen}}{${p.L}} = ${(p.cableLen / p.L).toFixed(2)} \\implies \\theta = ${sol.thetaDeg.toFixed(1)}^\\circ$.`,
-          formula: `\\theta = ${sol.thetaDeg.toFixed(1)}^\\circ`
+          title: 'Step 2 – Moment Equilibrium about A (∑ MA = 0)',
+          detail: `Taking moments about pin A:`,
+          formula: `T_{BC} \\times ${sol.height.toFixed(3)} - ${sol.W.toFixed(0)} \\times ${p.cableLen} = 0 \\implies T_{BC} = ${sol.TBC.toFixed(1)}\\text{ N}`
         },
         {
-          title: 'Moment Equilibrium About Pin A',
-          detail: `Taking $\\sum M_A = 0$:`,
-          formula: `T_{BC} \\times L \\sin\\theta = W \\times L \\cos\\theta \\implies T_{BC} = \\frac{W}{\\tan\\theta} = ${sol.TBC.toFixed(1)}\\text{ N}`
-        },
-        {
-          title: 'Total Pin Reaction at A',
+          title: 'Step 3 – Reaction at A',
           detail: `$\\sum F_x = A_x - T_{BC} = 0$, $\\sum F_y = A_y - W = 0$:`,
-          formula: `R_A = \\sqrt{A_x^2 + A_y^2} = \\sqrt{${sol.Ax.toFixed(1)}^2 + ${sol.Ay.toFixed(1)}^2} = ${sol.RA.toFixed(1)}\\text{ N}`
+          formula: `A_x = ${sol.Ax.toFixed(1)}\\text{ N (→)}, \\quad A_y = ${sol.Ay.toFixed(0)}\\text{ N (↑)}, \\quad R_A = \\sqrt{A_x^2 + A_y^2} = ${sol.RA.toFixed(1)}\\text{ N at } ${sol.phiDeg.toFixed(1)}^\\circ`
         }
       ];
     },
-    getSuggestions: function(p) {
-      return [{ type: 'info', text: 'Because cable BC is horizontal, Ay directly balances load W, while Ax balances cable tension TBC.' }];
+    getSuggestions: function() {
+      return [{ type: 'info', text: 'Because the boom is loaded only at C, it acts as a two-force member so RA is directed along the boom.' }];
     },
     renderFBD: function(p, sol, isIsolated) {
       return `
-        <svg width="100%" height="100%" viewBox="0 0 500 380">
+        <svg width="100%" height="100%" viewBox="0 0 520 380">
           <defs>
             <marker id="arrRed" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L0,5 L7,2.5 z" fill="var(--svg-load)"/></marker>
             <marker id="arrGreen" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L0,5 L7,2.5 z" fill="var(--svg-reaction)"/></marker>
             <marker id="arrAmber" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L0,5 L7,2.5 z" fill="var(--svg-cable)"/></marker>
           </defs>
 
-          <!-- Wall -->
-          <rect x="60" y="40" width="16" height="300" fill="var(--border)"/>
+          ${!isIsolated ? `
+            <rect x="85" y="45" width="16" height="295" fill="var(--border)" rx="2"/>
+            <text x="108" y="88" fill="var(--text-main)" font-weight="700" font-size="12">B</text>
+          ` : ''}
 
-          <!-- 10m Boom -->
-          <line x1="76" y1="300" x2="320" y2="80" stroke="var(--accent)" stroke-width="7"/>
+          <!-- Boom AC -->
+          <line x1="101" y1="295" x2="295" y2="85" stroke="var(--accent)" stroke-width="7" stroke-linecap="round"/>
+          <circle cx="101" cy="295" r="7" fill="var(--text-main)"/>
+          <text x="114" y="315" fill="var(--text-main)" font-weight="700" font-size="12">A</text>
+          <text x="305" y="84" fill="var(--text-main)" font-weight="700" font-size="12">C</text>
 
-          <!-- Cable BC (Horizontal) -->
-          <line x1="320" y1="80" x2="76" y2="80" stroke="var(--svg-cable)" stroke-width="3" marker-end="url(#arrAmber)"/>
-          <text x="170" y="70" fill="var(--svg-cable)" font-weight="700" font-size="12">TBC = ${sol.TBC.toFixed(1)} N ←</text>
+          <!-- Cable BC -->
+          <line x1="295" y1="85" x2="108" y2="85" stroke="var(--svg-cable)" stroke-width="3" marker-end="url(#arrAmber)"/>
+          <text x="200" y="74" fill="var(--svg-cable)" font-weight="700" font-size="12" text-anchor="middle">TBC = ${sol.TBC.toFixed(1)} N ←</text>
 
-          <!-- Load at Tip -->
-          <line x1="320" y1="80" x2="320" y2="220" stroke="var(--svg-load)" stroke-width="3" marker-end="url(#arrRed)"/>
-          <text x="328" y="210" fill="var(--svg-load)" font-weight="700" font-size="12">W = ${sol.W.toFixed(0)} N</text>
+          <!-- Weight W -->
+          <line x1="295" y1="85" x2="295" y2="215" stroke="var(--svg-load)" stroke-width="3" marker-end="url(#arrRed)"/>
+          <text x="305" y="185" fill="var(--svg-load)" font-weight="700" font-size="12">W = ${sol.W.toFixed(0)} N</text>
 
-          <!-- Pin A Reaction -->
-          <line x1="76" y1="300" x2="140" y2="240" stroke="var(--svg-reaction)" stroke-width="3.5" marker-end="url(#arrGreen)"/>
-          <text x="125" y="280" fill="var(--svg-reaction)" font-weight="700" font-size="12">RA = ${sol.RA.toFixed(1)} N</text>
+          <!-- Reactions at A -->
+          <line x1="101" y1="295" x2="175" y2="295" stroke="var(--svg-reaction)" stroke-width="3" marker-end="url(#arrGreen)"/>
+          <text x="182" y="300" fill="var(--svg-reaction)" font-weight="700" font-size="11">Ax=${sol.Ax.toFixed(1)} N</text>
+
+          <line x1="101" y1="295" x2="101" y2="215" stroke="var(--svg-reaction)" stroke-width="3" marker-end="url(#arrGreen)"/>
+          <text x="110" y="226" fill="var(--svg-reaction)" font-weight="700" font-size="11">Ay=${sol.Ay.toFixed(0)} N</text>
         </svg>
       `;
     }
@@ -1156,45 +1292,73 @@ window.APM_PROBLEMS = [
   {
     id: 'q12',
     number: 12,
-    title: 'Sphere in Gripping Wrench Jaws (Q12)',
+    title: '1000 N Sphere in a Wrench (45° Jaw)',
     category: 'spheres',
     categoryLabel: 'Spheres & Cylinders',
     image: 'extracted_figures/fig_13_p4_Image27.jpg',
-    statement: 'A sphere weighing 1000 N is placed in a wrench as shown in Fig. Find the reactions at the points of contact.',
+    statement: 'A sphere weighing 1000 N is placed in a wrench as shown. Find the reactions at the points of contact. [Ans: R1 (vertical jaw) = 1000 N (→), R2 (inclined jaw) = 1414.2 N]',
     params: [
       { id: 'W', label: 'Sphere Weight (W)', value: 1000, min: 200, max: 2500, step: 50, unit: 'N' },
-      { id: 'angle', label: 'Jaw Included Angle', value: 60, min: 30, max: 90, step: 5, unit: 'deg' }
+      { id: 'jawAngle', label: 'Inclined Jaw Angle to Horizontal', value: 45, min: 20, max: 75, step: 5, unit: 'deg' }
     ],
     presets: [
-      { label: 'PDF Values', params: { W: 1000, angle: 60 } }
+      { label: 'PDF Values (45°)', params: { W: 1000, jawAngle: 45 } }
     ],
     solve: function(p) {
-      const half = (p.angle / 2) * (Math.PI / 180);
-      const R = p.W / (2 * Math.sin(half));
+      const thRad = (p.jawAngle * Math.PI) / 180;
+      const R2 = p.W / Math.cos(thRad);
+      const R1 = p.W * Math.tan(thRad);
       return {
         valid: true,
-        R,
+        R1,
+        R2,
         directAnswers: [
-          { label: 'Contact Reaction R₁', value: `${R.toFixed(2)} N` },
-          { label: 'Contact Reaction R₂', value: `${R.toFixed(2)} N` }
+          { label: 'Vertical Jaw Reaction (R₁)', value: `${R1.toFixed(1)} N →` },
+          { label: 'Inclined Jaw Reaction (R₂)', value: `${R2.toFixed(1)} N` }
         ]
       };
     },
     getSteps: function(p, sol) {
       return [
         {
-          title: 'Symmetric Equilibrium',
-          detail: `Equilibrium under gravity $W = ${p.W}\\text{ N}$ and two symmetric normal jaw reactions:`,
-          formula: `2 R \\sin(${p.angle / 2}^\\circ) = W \\implies R = ${sol.R.toFixed(2)}\\text{ N}`
+          title: 'Step 1 – Reaction Directions',
+          detail: `Vertical jaw at A ⇒ $R_1$ is horizontal (→). Inclined jaw at B (${p.jawAngle}° to horizontal) ⇒ $R_2$ is perpendicular to it (${p.jawAngle}° from vertical).`,
+          formula: `R_1 \\text{ horizontal}, \\quad R_2 \\text{ at } ${p.jawAngle}^\\circ \\text{ from vertical}`
+        },
+        {
+          title: 'Step 2 – Equations of Equilibrium',
+          detail: `Applying $\\sum F_y = 0$ and $\\sum F_x = 0$ on the sphere:`,
+          formula: `R_2\\cos(${p.jawAngle}^\\circ) - ${p.W} = 0 \\implies R_2 = ${sol.R2.toFixed(1)}\\text{ N} \\quad | \\quad R_1 = R_2\\sin(${p.jawAngle}^\\circ) = ${sol.R1.toFixed(1)}\\text{ N (→)}`
         }
       ];
     },
-    getSuggestions: function(p) { return [{ type: 'info', text: 'Classic wedge contact problem from Unit-II.' }]; },
+    getSuggestions: function() {
+      return [{ type: 'info', text: 'Same geometry as Problem 4; solved here directly using ∑Fx = 0 and ∑Fy = 0.' }];
+    },
     renderFBD: function(p, sol, isIsolated) {
       return `
-        <svg width="100%" height="100%" viewBox="0 0 500 380">
-          <circle cx="250" cy="180" r="65" fill="var(--svg-body)" stroke="var(--svg-stroke)" stroke-width="2"/>
-          <text x="250" y="185" fill="var(--text-main)" font-weight="700" text-anchor="middle">${p.W} N</text>
+        <svg width="100%" height="100%" viewBox="0 0 520 380">
+          <defs>
+            <marker id="arrRed" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L0,5 L7,2.5 z" fill="var(--svg-load)"/></marker>
+            <marker id="arrGreen" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L0,5 L7,2.5 z" fill="var(--svg-reaction)"/></marker>
+          </defs>
+
+          ${!isIsolated ? `
+            <rect x="145" y="55" width="16" height="275" fill="var(--border)" rx="2"/>
+            <line x1="161" y1="320" x2="395" y2="86" stroke="var(--border)" stroke-width="14" stroke-linecap="round"/>
+            <text x="140" y="190" fill="var(--text-main)" font-weight="700" font-size="12" text-anchor="end">A</text>
+            <text x="295" y="215" fill="var(--text-main)" font-weight="700" font-size="12">B</text>
+          ` : ''}
+
+          <circle cx="225" cy="180" r="64" fill="var(--svg-body)" stroke="var(--svg-stroke)" stroke-width="2.5"/>
+          <line x1="225" y1="180" x2="225" y2="288" stroke="var(--svg-load)" stroke-width="3.2" marker-end="url(#arrRed)"/>
+          <text x="234" y="280" fill="var(--svg-load)" font-weight="700" font-size="12">W = ${p.W} N</text>
+
+          <line x1="130" y1="180" x2="180" y2="180" stroke="var(--svg-reaction)" stroke-width="3" marker-end="url(#arrGreen)"/>
+          <text x="122" y="172" fill="var(--svg-reaction)" font-weight="700" font-size="12" text-anchor="end">R₁ = ${sol.R1.toFixed(1)} N</text>
+
+          <line x1="305" y1="260" x2="250" y2="205" stroke="var(--svg-reaction)" stroke-width="3" marker-end="url(#arrGreen)"/>
+          <text x="310" y="255" fill="var(--svg-reaction)" font-weight="700" font-size="12">R₂ = ${sol.R2.toFixed(1)} N</text>
         </svg>
       `;
     }
@@ -1203,90 +1367,107 @@ window.APM_PROBLEMS = [
   {
     id: 'q13',
     number: 13,
-    title: 'Wooden Beam Supported by Pin A and Cable BC',
+    title: '540 N Wooden Beam with Cable BC',
     category: 'booms',
     categoryLabel: 'Booms, Beams & Platforms',
     image: 'extracted_figures/fig_14_p4_Image39.jpg',
-    statement: 'A 300 mm wooden beam weighing 540 N is supported by a pin and bracket at A and by cable BC. Find the reaction at A and tension in the cable BC. Refer Fig.',
+    statement: 'A 300 mm wooden beam weighing 540 N is supported by a pin and bracket at A and by cable BC (B at 210 mm from A, C on wall 150 mm above A). Find the reaction at A and the tension in cable BC. [Ans: TBC = 663.6 N, Ax = 540 N (→), Ay = 154.3 N (↑)]',
     params: [
       { id: 'W', label: 'Beam Weight (W)', value: 540, min: 100, max: 1500, step: 20, unit: 'N' },
-      { id: 'L', label: 'Beam Length (L)', value: 300, min: 150, max: 600, step: 25, unit: 'mm' },
-      { id: 'cableAngle', label: 'Cable Angle with Beam', value: 45, min: 20, max: 70, step: 5, unit: 'deg' }
+      { id: 'L', label: 'Beam Length (L)', value: 300, min: 220, max: 500, step: 10, unit: 'mm' },
+      { id: 'xB', label: 'Cable Attachment Distance (AB)', value: 210, min: 100, max: 300, step: 10, unit: 'mm' },
+      { id: 'yC', label: 'Wall Anchor Height (AC)', value: 150, min: 60, max: 300, step: 10, unit: 'mm' }
     ],
     presets: [
-      { label: 'PDF Values', params: { W: 540, L: 300, cableAngle: 45 } }
+      { label: 'PDF Values', params: { W: 540, L: 300, xB: 210, yC: 150 } }
     ],
     solve: function(p) {
-      const angRad = (p.cableAngle * Math.PI) / 180;
-      // Weight acts at center of gravity (L/2)
-      // T_BC * sin(cableAngle) * L = W * (L/2)
-      const TBC = (p.W * 0.5) / Math.sin(angRad);
-      const Ax = TBC * Math.cos(angRad);
-      const Ay = p.W - TBC * Math.sin(angRad);
+      const lenBC = Math.sqrt(p.xB * p.xB + p.yC * p.yC);
+      const cosPhi = p.xB / lenBC;
+      const sinPhi = p.yC / lenBC;
+      // Moments about A: Ty * xB = W * (L/2)
+      const Ty = (p.W * (p.L / 2)) / p.xB;
+      const Tx = Ty * (p.xB / p.yC);
+      const TBC = Math.sqrt(Tx * Tx + Ty * Ty);
+      const Ax = Tx;
+      const Ay = p.W - Ty;
       const RA = Math.sqrt(Ax * Ax + Ay * Ay);
 
       return {
         valid: true,
+        lenBC,
+        cosPhi,
+        sinPhi,
+        Tx,
+        Ty,
         TBC,
         Ax,
         Ay,
         RA,
         directAnswers: [
           { label: 'Cable Tension (TBC)', value: `${TBC.toFixed(1)} N` },
-          { label: 'Pin Reaction at A (RA)', value: `${RA.toFixed(1)} N` },
-          { label: 'Horizontal Pin Force (Ax)', value: `${Ax.toFixed(1)} N` },
-          { label: 'Vertical Pin Force (Ay)', value: `${Ay.toFixed(1)} N` }
+          { label: 'Pin Horizontal (Ax)', value: `${Ax.toFixed(1)} N →` },
+          { label: 'Pin Vertical (Ay)', value: `${Ay.toFixed(1)} N ↑` },
+          { label: 'Resultant at A (RA)', value: `${RA.toFixed(1)} N` }
         ]
       };
     },
     getSteps: function(p, sol) {
       return [
         {
-          title: 'Beam Self-Weight at Midpoint',
-          detail: `For a uniform beam, weight $W = ${p.W}\\text{ N}$ acts at center of gravity $d = L/2 = ${p.L / 2}\\text{ mm}$.`,
-          formula: `d_{cg} = \\frac{L}{2} = ${p.L / 2}\\text{ mm}`
+          title: 'Step 1 – Geometry of the Cable',
+          detail: `Weight $W = ${p.W}\\text{ N}$ acts at $L/2 = ${p.L / 2}\\text{ mm}$ from A.<br/>$BC = \\sqrt{${p.xB}^2 + ${p.yC}^2} = ${sol.lenBC.toFixed(2)}\\text{ mm}$.`,
+          formula: `\\cos\\varphi = \\frac{${p.xB}}{${sol.lenBC.toFixed(2)}} = ${sol.cosPhi.toFixed(4)}, \\quad \\sin\\varphi = \\frac{${p.yC}}{${sol.lenBC.toFixed(2)}} = ${sol.sinPhi.toFixed(4)}`
         },
         {
-          title: 'Moment Equilibrium About Pin A',
-          detail: `Taking $\\sum M_A = 0$:`,
-          formula: `T_{BC} \\sin(${p.cableAngle}^\\circ) \\times L = W \\times \\frac{L}{2} \\implies T_{BC} = \\frac{${p.W}}{2 \\sin(${p.cableAngle}^\\circ)} = ${sol.TBC.toFixed(1)}\\text{ N}`
+          title: 'Step 2 – Moment Equilibrium about A (∑ MA = 0)',
+          detail: `$T_x$ passes through A (zero moment). Only $T_y$ creates moment about A:`,
+          formula: `T_y \\times ${p.xB} - ${p.W} \\times ${p.L / 2} = 0 \\implies T_y = ${sol.Ty.toFixed(2)}\\text{ N}, \\quad T_x = ${sol.Tx.toFixed(1)}\\text{ N}, \\quad T_{BC} = ${sol.TBC.toFixed(1)}\\text{ N}`
         },
         {
-          title: 'Support Reaction at Pin A',
-          detail: `Solving orthogonal equilibrium $\\sum F_x = 0$ and $\\sum F_y = 0$:`,
-          formula: `R_A = \\sqrt{A_x^2 + A_y^2} = ${sol.RA.toFixed(1)}\\text{ N}`
+          title: 'Step 3 – Pin Reaction at A (∑ Fx = 0, ∑ Fy = 0)',
+          detail: `Resolving horizontal and vertical forces:`,
+          formula: `A_x = T_x = ${sol.Ax.toFixed(1)}\\text{ N (→)}, \\quad A_y = ${p.W} - T_y = ${sol.Ay.toFixed(1)}\\text{ N (↑)}, \\quad R_A = ${sol.RA.toFixed(1)}\\text{ N}`
         }
       ];
     },
-    getSuggestions: function(p) {
-      return [{ type: 'info', text: 'Self-weight of uniform beams always acts at L/2 from the pin support.' }];
+    getSuggestions: function() {
+      return [{ type: 'info', text: 'Because the beam is horizontal, horizontal cable component Tx passes directly through pin A and contributes zero moment.' }];
     },
     renderFBD: function(p, sol, isIsolated) {
       return `
-        <svg width="100%" height="100%" viewBox="0 0 500 380">
+        <svg width="100%" height="100%" viewBox="0 0 520 380">
           <defs>
             <marker id="arrRed" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L0,5 L7,2.5 z" fill="var(--svg-load)"/></marker>
             <marker id="arrAmber" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L0,5 L7,2.5 z" fill="var(--svg-cable)"/></marker>
             <marker id="arrGreen" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L0,5 L7,2.5 z" fill="var(--svg-reaction)"/></marker>
           </defs>
 
-          <!-- Wall -->
-          <rect x="70" y="50" width="16" height="280" fill="var(--border)"/>
+          ${!isIsolated ? `
+            <rect x="85" y="45" width="16" height="295" fill="var(--border)" rx="2"/>
+            <text x="108" y="88" fill="var(--text-main)" font-weight="700" font-size="12">C</text>
+          ` : ''}
 
-          <!-- Beam AB -->
-          <rect x="86" y="240" width="300" height="18" fill="var(--svg-body)" stroke="var(--svg-stroke)" stroke-width="2"/>
+          <!-- Beam -->
+          <rect x="101" y="232" width="320" height="16" fill="var(--svg-body)" stroke="var(--svg-stroke)" stroke-width="2"/>
+          <circle cx="101" cy="240" r="6" fill="var(--text-main)"/>
+          <text x="108" y="264" fill="var(--text-main)" font-weight="700" font-size="12">A</text>
+          <text x="322" y="264" fill="var(--text-main)" font-weight="700" font-size="12">B</text>
 
           <!-- Cable BC -->
-          <line x1="386" y1="240" x2="86" y2="80" stroke="var(--svg-cable)" stroke-width="3" marker-end="url(#arrAmber)"/>
-          <text x="250" y="145" fill="var(--svg-cable)" font-weight="700" font-size="12">TBC = ${sol.TBC.toFixed(1)} N</text>
+          <line x1="325" y1="232" x2="108" y2="85" stroke="var(--svg-cable)" stroke-width="3" marker-end="url(#arrAmber)"/>
+          <text x="235" y="135" fill="var(--svg-cable)" font-weight="700" font-size="12">TBC = ${sol.TBC.toFixed(1)} N</text>
 
           <!-- Weight at mid -->
-          <line x1="236" y1="249" x2="236" y2="330" stroke="var(--svg-load)" stroke-width="3" marker-end="url(#arrRed)"/>
-          <text x="245" y="320" fill="var(--svg-load)" font-weight="700" font-size="12">W = ${p.W} N</text>
+          <line x1="261" y1="248" x2="261" y2="328" stroke="var(--svg-load)" stroke-width="3" marker-end="url(#arrRed)"/>
+          <text x="270" y="318" fill="var(--svg-load)" font-weight="700" font-size="12">W = ${p.W} N</text>
 
-          <!-- Pin A Reaction -->
-          <line x1="86" y1="249" x2="135" y2="249" stroke="var(--svg-reaction)" stroke-width="3" marker-end="url(#arrGreen)"/>
-          <text x="95" y="235" fill="var(--svg-reaction)" font-weight="700" font-size="11">RA = ${sol.RA.toFixed(0)} N</text>
+          <!-- Pin A Reactions -->
+          <line x1="101" y1="240" x2="165" y2="240" stroke="var(--svg-reaction)" stroke-width="3" marker-end="url(#arrGreen)"/>
+          <text x="168" y="226" fill="var(--svg-reaction)" font-weight="700" font-size="11">Ax=${sol.Ax.toFixed(1)} N</text>
+
+          <line x1="101" y1="240" x2="101" y2="175" stroke="var(--svg-reaction)" stroke-width="3" marker-end="url(#arrGreen)"/>
+          <text x="110" y="185" fill="var(--svg-reaction)" font-weight="700" font-size="11">Ay=${sol.Ay.toFixed(1)} N</text>
         </svg>
       `;
     }
@@ -1295,68 +1476,106 @@ window.APM_PROBLEMS = [
   {
     id: 'q14',
     number: 14,
-    title: 'Suspended Platform on Oil Rig Edge',
+    title: '200 kg Platform Suspended on Oil Rig',
     category: 'booms',
     categoryLabel: 'Booms, Beams & Platforms',
     image: 'extracted_figures/fig_15_p4_Image40.jpg',
-    statement: 'Find support reaction at A (Hinge) for unloaded platform that is suspended off the edge of the oil rig as shown in Fig. The platform has mass of 200kg. Also find force from cable BC.',
+    statement: 'Find the support reaction at A (hinge) for the unloaded platform (mass 200 kg, G at 1.40 m from A, B at 2.20 m horizontally and 1.0 m above A) and the force in cable BC (70° to horizontal). [Ans: TBC = 1140.1 N, Ax = 389.9 N (→), Ay = 890.7 N (↑)]',
     params: [
       { id: 'm', label: 'Platform Mass (m)', value: 200, min: 50, max: 1000, step: 25, unit: 'kg' },
-      { id: 'cableAngle', label: 'Cable BC Angle with Platform', value: 30, min: 15, max: 60, step: 5, unit: 'deg' }
+      { id: 'cableAngle', label: 'Cable BC Angle to Horizontal', value: 70, min: 30, max: 85, step: 5, unit: 'deg' }
     ],
     presets: [
-      { label: 'PDF Values', params: { m: 200, cableAngle: 30 } }
+      { label: 'PDF Values (70°)', params: { m: 200, cableAngle: 70 } }
     ],
     solve: function(p) {
       const W = p.m * 9.81;
-      const angRad = (p.cableAngle * Math.PI) / 180;
-      // Moment about hinge A: TBC * sin(ang) * L = W * (L/2)
-      const TBC = (W * 0.5) / Math.sin(angRad);
-      const Ax = TBC * Math.cos(angRad);
-      const Ay = W - TBC * Math.sin(angRad);
+      const thRad = (p.cableAngle * Math.PI) / 180;
+      const cosTh = Math.cos(thRad);
+      const sinTh = Math.sin(thRad);
+      // B is 2.2 m right of A and 1.0 m above A; G is 1.40 m right of A
+      const TBC = (W * 1.4) / (sinTh * 2.2 + cosTh * 1.0);
+      const Tx = TBC * cosTh;
+      const Ty = TBC * sinTh;
+      const Ax = Tx;
+      const Ay = W - Ty;
       const RA = Math.sqrt(Ax * Ax + Ay * Ay);
 
       return {
         valid: true,
         W,
         TBC,
+        Tx,
+        Ty,
         Ax,
         Ay,
         RA,
         directAnswers: [
-          { label: 'Platform Weight (W)', value: `${W.toFixed(1)} N` },
+          { label: 'Platform Weight (W)', value: `${W.toFixed(0)} N` },
           { label: 'Cable Tension (TBC)', value: `${TBC.toFixed(1)} N` },
-          { label: 'Hinge Reaction at A (RA)', value: `${RA.toFixed(1)} N` }
+          { label: 'Hinge Horizontal (Ax)', value: `${Ax.toFixed(1)} N →` },
+          { label: 'Hinge Vertical (Ay)', value: `${Ay.toFixed(1)} N ↑` },
+          { label: 'Resultant at A (RA)', value: `${RA.toFixed(1)} N` }
         ]
       };
     },
     getSteps: function(p, sol) {
+      const thRad = (p.cableAngle * Math.PI) / 180;
       return [
         {
-          title: 'Platform Gravitational Load',
-          detail: `$W = m \\times g = ${p.m} \\times 9.81 = ${sol.W.toFixed(1)}\\text{ N}$ acting at half platform length.`,
-          formula: `W = ${sol.W.toFixed(1)}\\text{ N}`
+          title: 'Step 1 – Data & Cable Components',
+          detail: `$W = ${p.m} \\times 9.81 = ${sol.W.toFixed(0)}\\text{ N}$ at $G$ ($1.40\\text{ m}$ from A). $B$ is $2.2\\text{ m}$ horizontally from A and $1.0\\text{ m}$ above A.`,
+          formula: `T_x = T\\cos(${p.cableAngle}^\\circ) = ${Math.cos(thRad).toFixed(4)}\\,T\\text{ (←)}, \\quad T_y = T\\sin(${p.cableAngle}^\\circ) = ${Math.sin(thRad).toFixed(4)}\\,T\\text{ (↑)}`
         },
         {
-          title: 'Cable Tension (TBC)',
-          detail: `Taking $\\sum M_{\\text{Hinge}} = 0$:`,
-          formula: `T_{BC} = \\frac{W}{2 \\sin(${p.cableAngle}^\\circ)} = ${sol.TBC.toFixed(1)}\\text{ N}`
+          title: 'Step 2 – Moment Equilibrium about A (∑ MA = 0)',
+          detail: `Taking anticlockwise moments positive about hinge A:`,
+          formula: `T\\sin(${p.cableAngle}^\\circ)(2.2) + T\\cos(${p.cableAngle}^\\circ)(1.0) - ${sol.W.toFixed(0)}(1.40) = 0 \\implies T_{BC} = ${sol.TBC.toFixed(1)}\\text{ N}`
         },
         {
-          title: 'Hinge Reaction at A',
-          detail: `Hinge A resists cable pull and vertical shear:`,
-          formula: `R_A = \\sqrt{A_x^2 + A_y^2} = ${sol.RA.toFixed(1)}\\text{ N}`
+          title: 'Step 3 – Hinge Reaction at A (∑ Fx = 0, ∑ Fy = 0)',
+          detail: `$T_x = ${sol.Tx.toFixed(1)}\\text{ N}$, $T_y = ${sol.Ty.toFixed(1)}\\text{ N}$:`,
+          formula: `A_x = ${sol.Ax.toFixed(1)}\\text{ N (→)}, \\quad A_y = ${sol.W.toFixed(0)} - ${sol.Ty.toFixed(1)} = ${sol.Ay.toFixed(1)}\\text{ N (↑)}, \\quad R_A = ${sol.RA.toFixed(1)}\\text{ N}`
         }
       ];
     },
-    getSuggestions: function(p) {
-      return [{ type: 'info', text: 'At 30° cable inclination, cable tension equals the full weight of the platform.' }];
+    getSuggestions: function() {
+      return [{ type: 'info', text: 'Because attachment B is 1.0 m above hinge A, both Tx and Ty create anticlockwise restoring moments about A.' }];
     },
     renderFBD: function(p, sol, isIsolated) {
       return `
-        <svg width="100%" height="100%" viewBox="0 0 500 380">
-          <rect x="70" y="240" width="320" height="16" fill="var(--svg-body)" stroke="var(--svg-stroke)" stroke-width="2"/>
-          <text x="230" y="230" fill="var(--text-main)" font-weight="700">Platform (${p.m} kg)</text>
+        <svg width="100%" height="100%" viewBox="0 0 520 380">
+          <defs>
+            <marker id="arrRed" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L0,5 L7,2.5 z" fill="var(--svg-load)"/></marker>
+            <marker id="arrAmber" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L0,5 L7,2.5 z" fill="var(--svg-cable)"/></marker>
+            <marker id="arrGreen" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L0,5 L7,2.5 z" fill="var(--svg-reaction)"/></marker>
+          </defs>
+
+          ${!isIsolated ? `
+            <rect x="85" y="170" width="18" height="165" fill="var(--border)" rx="2"/>
+          ` : ''}
+
+          <!-- Platform -->
+          <path d="M 103,260 L 345,260 L 345,195" fill="none" stroke="var(--accent)" stroke-width="7" stroke-linejoin="round"/>
+          <circle cx="103" cy="260" r="6" fill="var(--text-main)"/>
+          <text x="108" y="280" fill="var(--text-main)" font-weight="700" font-size="12">A</text>
+          <text x="355" y="198" fill="var(--text-main)" font-weight="700" font-size="12">B</text>
+          <text x="255" y="248" fill="var(--text-main)" font-weight="700" font-size="12">G</text>
+
+          <!-- Cable BC -->
+          <line x1="345" y1="195" x2="302" y2="75" stroke="var(--svg-cable)" stroke-width="3" marker-end="url(#arrAmber)"/>
+          <text x="296" y="68" fill="var(--svg-cable)" font-weight="700" font-size="12" text-anchor="end">TBC = ${sol.TBC.toFixed(1)} N (${p.cableAngle}°)</text>
+
+          <!-- Weight W at G -->
+          <line x1="258" y1="260" x2="258" y2="345" stroke="var(--svg-load)" stroke-width="3" marker-end="url(#arrRed)"/>
+          <text x="268" y="335" fill="var(--svg-load)" font-weight="700" font-size="12">W = ${sol.W.toFixed(0)} N</text>
+
+          <!-- Hinge A Reactions -->
+          <line x1="103" y1="260" x2="165" y2="260" stroke="var(--svg-reaction)" stroke-width="3" marker-end="url(#arrGreen)"/>
+          <text x="135" y="280" fill="var(--svg-reaction)" font-weight="700" font-size="11">Ax=${sol.Ax.toFixed(1)} N</text>
+
+          <line x1="103" y1="260" x2="103" y2="195" stroke="var(--svg-reaction)" stroke-width="3" marker-end="url(#arrGreen)"/>
+          <text x="112" y="205" fill="var(--svg-reaction)" font-weight="700" font-size="11">Ay=${sol.Ay.toFixed(1)} N</text>
         </svg>
       `;
     }
@@ -1365,51 +1584,110 @@ window.APM_PROBLEMS = [
   {
     id: 'q15',
     number: 15,
-    title: 'Boom Supporting Two Vertical Loads P1 and P2',
+    title: 'Boom with P1 = 800 N and P2 = 350 N',
     category: 'booms',
     categoryLabel: 'Booms, Beams & Platforms',
     image: 'extracted_figures/fig_16_p4_Image41.jpg',
-    statement: 'The boom supports the two vertical loads P1 = 800 N and P2 = 350 N as shown in Fig. Determine the tension in cable BC and component of reaction at A.',
+    statement: 'The boom AB (2.5 m long at 30°) supports vertical loads P1 = 800 N at 1.5 m from A and P2 = 350 N at B. Cable BC has slope 3:4:5 (vertical 3, horizontal 4). Determine tension in cable BC and components of reaction at A. [Ans: TBC = 781.6 N, Ax = 625.3 N (→), Ay = 681.0 N (↑)]',
     params: [
-      { id: 'P1', label: 'Load P1', value: 800, min: 200, max: 2000, step: 50, unit: 'N' },
-      { id: 'P2', label: 'Load P2', value: 350, min: 100, max: 1500, step: 25, unit: 'N' },
-      { id: 'angle', label: 'Cable Angle', value: 35, min: 15, max: 65, step: 5, unit: 'deg' }
+      { id: 'P1', label: 'Load P1 (at 1.5 m)', value: 800, min: 200, max: 2000, step: 50, unit: 'N' },
+      { id: 'P2', label: 'Load P2 (at B, 2.5 m)', value: 350, min: 100, max: 1500, step: 25, unit: 'N' },
+      { id: 'boomAngle', label: 'Boom Inclination to Horizontal', value: 30, min: 15, max: 60, step: 5, unit: 'deg' }
     ],
     presets: [
-      { label: 'PDF Values', params: { P1: 800, P2: 350, angle: 35 } }
+      { label: 'PDF Values (30°)', params: { P1: 800, P2: 350, boomAngle: 30 } }
     ],
     solve: function(p) {
-      const angRad = (p.angle * Math.PI) / 180;
-      const TBC = (p.P1 * 0.5 + p.P2 * 1.0) / Math.sin(angRad);
-      const Ax = TBC * Math.cos(angRad);
-      const Ay = p.P1 + p.P2 - TBC * Math.sin(angRad);
+      const thRad = (p.boomAngle * Math.PI) / 180;
+      const x1 = 1.5 * Math.cos(thRad);
+      const xB = 2.5 * Math.cos(thRad);
+      const yB = 2.5 * Math.sin(thRad);
+      // Cable BC slope 3:4:5 (vertical 3, horizontal 4) => Tx = 0.8 T (←), Ty = 0.6 T (↑)
+      const TBC = (p.P1 * x1 + p.P2 * xB) / (0.6 * xB + 0.8 * yB);
+      const Tx = 0.8 * TBC;
+      const Ty = 0.6 * TBC;
+      const Ax = Tx;
+      const Ay = p.P1 + p.P2 - Ty;
+      const RA = Math.sqrt(Ax * Ax + Ay * Ay);
+
       return {
         valid: true,
+        x1,
+        xB,
+        yB,
         TBC,
+        Tx,
+        Ty,
         Ax,
         Ay,
+        RA,
         directAnswers: [
           { label: 'Cable Tension (TBC)', value: `${TBC.toFixed(1)} N` },
-          { label: 'Pin Horizontal (Ax)', value: `${Ax.toFixed(1)} N` },
-          { label: 'Pin Vertical (Ay)', value: `${Ay.toFixed(1)} N` }
+          { label: 'Pin Horizontal (Ax)', value: `${Ax.toFixed(1)} N →` },
+          { label: 'Pin Vertical (Ay)', value: `${Ay.toFixed(1)} N ↑` },
+          { label: 'Resultant at A (RA)', value: `${RA.toFixed(1)} N` }
         ]
       };
     },
     getSteps: function(p, sol) {
       return [
         {
-          title: 'Moment Equilibrium about Pin A',
-          detail: `Taking $\\sum M_A = 0$:`,
-          formula: `T_{BC} = \\frac{${p.P1} \\times 0.5 + ${p.P2} \\times 1.0}{\\sin(${p.angle}^\\circ)} = ${sol.TBC.toFixed(1)}\\text{ N}`
+          title: 'Step 1 – Geometry & Cable Components',
+          detail: `$x_1 = 1.5\\cos(${p.boomAngle}^\\circ) = ${sol.x1.toFixed(3)}\\text{ m}$, $x_B = 2.5\\cos(${p.boomAngle}^\\circ) = ${sol.xB.toFixed(3)}\\text{ m}$, $y_B = 2.5\\sin(${p.boomAngle}^\\circ) = ${sol.yB.toFixed(3)}\\text{ m}$.<br/>Cable BC slope $3:4:5 \\implies T_x = 0.8\\,T$ (←), $T_y = 0.6\\,T$ (↑).`,
+          formula: `T_x = 0.8\\,T, \\quad T_y = 0.6\\,T`
+        },
+        {
+          title: 'Step 2 – Moment Equilibrium about A (∑ MA = 0)',
+          detail: `Taking anticlockwise moments positive about pin A:`,
+          formula: `0.6\\,T(${sol.xB.toFixed(3)}) + 0.8\\,T(${sol.yB.toFixed(3)}) - ${p.P1}(${sol.x1.toFixed(3)}) - ${p.P2}(${sol.xB.toFixed(3)}) = 0 \\implies T_{BC} = ${sol.TBC.toFixed(1)}\\text{ N}`
+        },
+        {
+          title: 'Step 3 – Reaction Components at A',
+          detail: `$T_x = ${sol.Tx.toFixed(1)}\\text{ N}$, $T_y = ${sol.Ty.toFixed(1)}\\text{ N}$:`,
+          formula: `A_x = ${sol.Ax.toFixed(1)}\\text{ N (→)}, \\quad A_y = ${p.P1 + p.P2} - ${sol.Ty.toFixed(1)} = ${sol.Ay.toFixed(1)}\\text{ N (↑)}, \\quad R_A = ${sol.RA.toFixed(1)}\\text{ N}`
         }
       ];
     },
-    getSuggestions: function(p) { return [{ type: 'info', text: 'Classic Unit-II boom problem with distributed pin reactions.' }]; },
+    getSuggestions: function() {
+      return [{ type: 'info', text: 'Note that the 3:4:5 triangle on cable BC has vertical = 3 and horizontal = 4, giving Tx = 0.8 T and Ty = 0.6 T.' }];
+    },
     renderFBD: function(p, sol, isIsolated) {
       return `
-        <svg width="100%" height="100%" viewBox="0 0 500 380">
-          <line x1="80" y1="260" x2="400" y2="160" stroke="var(--accent)" stroke-width="7"/>
-          <text x="240" y="200" fill="var(--text-main)" font-weight="700">Boom ABD</text>
+        <svg width="100%" height="100%" viewBox="0 0 520 380">
+          <defs>
+            <marker id="arrRed" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L0,5 L7,2.5 z" fill="var(--svg-load)"/></marker>
+            <marker id="arrGreen" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L0,5 L7,2.5 z" fill="var(--svg-reaction)"/></marker>
+            <marker id="arrAmber" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L0,5 L7,2.5 z" fill="var(--svg-cable)"/></marker>
+          </defs>
+
+          ${!isIsolated ? `
+            <rect x="85" y="45" width="16" height="295" fill="var(--border)" rx="2"/>
+            <text x="108" y="64" fill="var(--text-main)" font-weight="700" font-size="12">C</text>
+          ` : ''}
+
+          <!-- Boom AB -->
+          <line x1="101" y1="290" x2="365" y2="170" stroke="var(--accent)" stroke-width="7" stroke-linecap="round"/>
+          <circle cx="101" cy="290" r="6" fill="var(--text-main)"/>
+          <text x="110" y="310" fill="var(--text-main)" font-weight="700" font-size="12">A</text>
+          <text x="374" y="170" fill="var(--text-main)" font-weight="700" font-size="12">B</text>
+
+          <!-- Cable BC -->
+          <line x1="365" y1="170" x2="108" y2="62" stroke="var(--svg-cable)" stroke-width="3" marker-end="url(#arrAmber)"/>
+          <text x="255" y="96" fill="var(--svg-cable)" font-weight="700" font-size="12">TBC = ${sol.TBC.toFixed(1)} N</text>
+
+          <!-- Loads P1 and P2 -->
+          <line x1="259" y1="218" x2="259" y2="305" stroke="var(--svg-load)" stroke-width="3" marker-end="url(#arrRed)"/>
+          <text x="268" y="295" fill="var(--svg-load)" font-weight="700" font-size="11.5">P1=${p.P1} N</text>
+
+          <line x1="365" y1="170" x2="365" y2="258" stroke="var(--svg-load)" stroke-width="3" marker-end="url(#arrRed)"/>
+          <text x="374" y="248" fill="var(--svg-load)" font-weight="700" font-size="11.5">P2=${p.P2} N</text>
+
+          <!-- Pin A Reactions -->
+          <line x1="101" y1="290" x2="172" y2="290" stroke="var(--svg-reaction)" stroke-width="3" marker-end="url(#arrGreen)"/>
+          <text x="176" y="295" fill="var(--svg-reaction)" font-weight="700" font-size="11">Ax=${sol.Ax.toFixed(1)} N</text>
+
+          <line x1="101" y1="290" x2="101" y2="215" stroke="var(--svg-reaction)" stroke-width="3" marker-end="url(#arrGreen)"/>
+          <text x="110" y="226" fill="var(--svg-reaction)" font-weight="700" font-size="11">Ay=${sol.Ay.toFixed(1)} N</text>
         </svg>
       `;
     }
@@ -1418,47 +1696,100 @@ window.APM_PROBLEMS = [
   {
     id: 'q16',
     number: 16,
-    title: 'Force 150 N on Beam ABD with Cable BC',
+    title: 'Bent Beam ABD with 150 N at D',
     category: 'booms',
     categoryLabel: 'Booms, Beams & Platforms',
     image: 'extracted_figures/fig_17_p5_Image44.jpg',
-    statement: 'A force of 150 N acts on the end of beam ABD as shown in Fig. Determine the magnitude of tension in cable BC to maintain equilibrium.',
+    statement: 'A force of 150 N acts on the end D of bent beam ABD as shown (D is 8 m left of B; A is 2 m right and 3 m below B; cable BC rises 1.5 m over 2 m to wall C). Determine the tension in cable BC to maintain equilibrium. [Ans: TBC = 416.7 N]',
     params: [
-      { id: 'F', label: 'End Load (F)', value: 150, min: 25, max: 600, step: 25, unit: 'N' },
-      { id: 'cableAngle', label: 'Cable BC Angle with Beam', value: 45, min: 20, max: 70, step: 5, unit: 'deg' }
+      { id: 'F', label: 'End Load at D (F)', value: 150, min: 25, max: 600, step: 25, unit: 'N' },
+      { id: 'lenDB', label: 'Horizontal Segment DB', value: 8, min: 4, max: 12, step: 1, unit: 'm' }
     ],
     presets: [
-      { label: 'PDF Values', params: { F: 150, cableAngle: 45 } }
+      { label: 'PDF Values (F=150N, DB=8m)', params: { F: 150, lenDB: 8 } }
     ],
     solve: function(p) {
-      const angRad = (p.cableAngle * Math.PI) / 180;
-      // Moment about pin A: TBC * sin(cableAngle) * dBC = F * dTotal
-      // If cable is attached at 2/3 of beam: TBC = (F * 1.0) / (0.667 * sin(ang))
-      const TBC = (p.F * 1.5) / Math.sin(angRad);
+      // A is 2 m right of B and 3 m below B => horizontal distance from D to A is lenDB + 2
+      const xDA = p.lenDB + 2;
+      // Cable BC rises 1.5 m over 2 m => slope 3:4:5 => Tx = 0.8 T (→), Ty = 0.6 T (↑)
+      // Moments about A: F * xDA - (0.8 T)(3) - (0.6 T)(2) = 0 => 3.6 T = F * xDA
+      const TBC = (p.F * xDA) / 3.6;
+      const Ax = 0.8 * TBC; // leftward (←)
+      const Ay = p.F - 0.6 * TBC; // if negative, downward (↓)
+      const RA = Math.sqrt(Ax * Ax + Ay * Ay);
+
       return {
         valid: true,
+        xDA,
         TBC,
+        Ax,
+        Ay,
+        RA,
         directAnswers: [
-          { label: 'Cable Tension (TBC)', value: `${TBC.toFixed(2)} N` },
-          { label: 'Applied End Force (F)', value: `${p.F} N` }
+          { label: 'Cable Tension (TBC)', value: `${TBC.toFixed(1)} N` },
+          { label: 'Pin Horizontal (Ax)', value: `${Ax.toFixed(1)} N ←` },
+          { label: 'Pin Vertical (Ay)', value: `${Math.abs(Ay).toFixed(1)} N ${Ay < 0 ? '↓' : '↑'}` },
+          { label: 'Resultant at A (RA)', value: `${RA.toFixed(1)} N` }
         ]
       };
     },
     getSteps: function(p, sol) {
       return [
         {
-          title: 'Moment Equilibrium about Pin A',
-          detail: `Taking moments about pin A to balance the 150 N tip load:`,
-          formula: `T_{BC} \\sin(${p.cableAngle}^\\circ) \\times d_{BC} = F \\times d_{\\text{total}} \\implies T_{BC} = ${sol.TBC.toFixed(2)}\\text{ N}`
+          title: 'Step 1 – Geometry & Cable Components',
+          detail: `D is $${p.lenDB}\\text{ m}$ left of B; A is $2\\text{ m}$ right of B and $3\\text{ m}$ below it, so A is $${sol.xDA}\\text{ m}$ horizontally from D.<br/>Cable BC rises $1.5\\text{ m}$ over $2\\text{ m}$ (slope $3:4:5$) $\\implies T_x = 0.8\\,T$ (→), $T_y = 0.6\\,T$ (↑).`,
+          formula: `x_{DA} = ${p.lenDB} + 2 = ${sol.xDA}\\text{ m}, \\quad T_x = 0.8\\,T, \\quad T_y = 0.6\\,T`
+        },
+        {
+          title: 'Step 2 – Moment Equilibrium about A (∑ MA = 0)',
+          detail: `Taking moments about A eliminates the unknown reaction at A:`,
+          formula: `${p.F}(${sol.xDA}) - (0.8\\,T)(3) - (0.6\\,T)(2) = 0 \\implies 3.6\\,T = ${(p.F * sol.xDA).toFixed(0)} \\implies T_{BC} = ${sol.TBC.toFixed(1)}\\text{ N}`
+        },
+        {
+          title: 'Step 3 – Reaction at A (if A is a pin)',
+          detail: `Summing forces horizontally and vertically:`,
+          formula: `A_x = -0.8\\,T = ${sol.Ax.toFixed(1)}\\text{ N (←)} \\quad | \\quad A_y = ${p.F} - 0.6\\,T = ${Math.abs(sol.Ay).toFixed(1)}\\text{ N (${sol.Ay < 0 ? '↓' : '↑'})}`
         }
       ];
     },
-    getSuggestions: function(p) { return [{ type: 'info', text: 'Tension increases as the cable attachment point moves closer to pin A.' }]; },
+    getSuggestions: function() {
+      return [{ type: 'info', text: 'Taking moments about A gives TBC = 416.7 N directly regardless of the support type at A.' }];
+    },
     renderFBD: function(p, sol, isIsolated) {
       return `
-        <svg width="100%" height="100%" viewBox="0 0 500 380">
-          <line x1="80" y1="260" x2="420" y2="260" stroke="var(--accent)" stroke-width="7"/>
-          <text x="240" y="240" fill="var(--text-main)" font-weight="700">Beam ABD</text>
+        <svg width="100%" height="100%" viewBox="0 0 520 380">
+          <defs>
+            <marker id="arrRed" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L0,5 L7,2.5 z" fill="var(--svg-load)"/></marker>
+            <marker id="arrGreen" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L0,5 L7,2.5 z" fill="var(--svg-reaction)"/></marker>
+            <marker id="arrAmber" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L0,5 L7,2.5 z" fill="var(--svg-cable)"/></marker>
+          </defs>
+
+          ${!isIsolated ? `
+            <rect x="405" y="45" width="16" height="295" fill="var(--border)" rx="2"/>
+            <text x="394" y="64" fill="var(--text-main)" font-weight="700" font-size="12">C</text>
+          ` : ''}
+
+          <!-- Bent Beam ABD -->
+          <path d="M 90,150 L 325,150 L 405,275" fill="none" stroke="var(--accent)" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+          <circle cx="405" cy="275" r="6" fill="var(--text-main)"/>
+          <text x="90" y="136" fill="var(--text-main)" font-weight="700" font-size="12">D</text>
+          <text x="322" y="136" fill="var(--text-main)" font-weight="700" font-size="12">B</text>
+          <text x="392" y="294" fill="var(--text-main)" font-weight="700" font-size="12">A</text>
+
+          <!-- End Load 150 N at D -->
+          <line x1="90" y1="150" x2="90" y2="235" stroke="var(--svg-load)" stroke-width="3" marker-end="url(#arrRed)"/>
+          <text x="100" y="225" fill="var(--svg-load)" font-weight="700" font-size="12">F = ${p.F} N</text>
+
+          <!-- Cable BC -->
+          <line x1="325" y1="150" x2="402" y2="75" stroke="var(--svg-cable)" stroke-width="3" marker-end="url(#arrAmber)"/>
+          <text x="335" y="88" fill="var(--svg-cable)" font-weight="700" font-size="12" text-anchor="end">TBC = ${sol.TBC.toFixed(1)} N</text>
+
+          <!-- Pin A Reactions -->
+          <line x1="405" y1="275" x2="340" y2="275" stroke="var(--svg-reaction)" stroke-width="3" marker-end="url(#arrGreen)"/>
+          <text x="334" y="280" fill="var(--svg-reaction)" font-weight="700" font-size="11" text-anchor="end">Ax=${sol.Ax.toFixed(1)} N</text>
+
+          <line x1="405" y1="275" x2="405" y2="${sol.Ay < 0 ? 335 : 215}" stroke="var(--svg-reaction)" stroke-width="3" marker-end="url(#arrGreen)"/>
+          <text x="415" y="${sol.Ay < 0 ? 330 : 225}" fill="var(--svg-reaction)" font-weight="700" font-size="11">Ay=${Math.abs(sol.Ay).toFixed(1)} N</text>
         </svg>
       `;
     }
